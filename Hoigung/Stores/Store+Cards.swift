@@ -1,0 +1,74 @@
+import Foundation
+
+extension Store {
+    func deleteCard(_ card: Card) -> Bool {
+        modify { $0.cards.removeAll { $0.id == card.id } }
+    }
+
+    func newCard(in repository: Repository, trees: [Worktree] = []) {
+        let name = data.repositoryGroups?[repository.root] ?? group(for: repository) ?? repository.name
+        editing = Card(group: name, repositoryRoot: repository.root)
+        cacheTrees(trees, for: repository)
+    }
+
+    func saveCard(_ card: Card, in repository: Repository) -> Bool {
+        guard card.repositoryRoot == repository.root else { return false }
+        let saved = modify { next in
+            if !next.repositories.contains(repository.root) { next.repositories.append(repository.root) }
+            if let index = next.cards.firstIndex(where: { $0.id == card.id }) {
+                next.cards[index] = card
+            } else {
+                next.cards.append(card)
+            }
+        }
+        if saved { refresh() }
+        return saved
+    }
+
+    func cards(_ group: SectionID, search: String) -> [Card] {
+        let filtered = data.cards.filter { card in
+            guard card.matches(search) else { return false }
+            if group == .archived { return card.archived == true }
+            guard card.archived != true else { return false }
+            switch group {
+            case .favorites: return card.favorite == true
+            case .recent: return card.lastOpened != nil
+            case .group(let name): return card.group == name
+            default: return true
+            }
+        }
+        if group == .recent {
+            return filtered.sorted { ($0.lastOpened ?? .distantPast) > ($1.lastOpened ?? .distantPast) }
+        }
+        if group == .archived { return filtered }
+        return filtered.sorted { ($0.pinnedAt ?? .distantPast) > ($1.pinnedAt ?? .distantPast) }
+    }
+
+    func updateCard(_ card: Card, change: (inout Card) -> Void) {
+        if let index = data.cards.firstIndex(where: { $0.id == card.id }) {
+            modify { change(&$0.cards[index]) }
+        }
+    }
+
+    func unavailable(_ card: Card) -> String? {
+        guard let tree = trees.first(where: { $0.path == card.path }) else {
+            return scanning ? nil : String(localized: "Worktree unavailable")
+        }
+        return tree.branch == card.branch ? nil : String(localized: "Branch changed")
+    }
+
+    func workspace(for card: Card) -> String {
+        if data.openWorktreeDirectly == true { return card.path }
+        return trees.first(where: { $0.path == card.path })?.repository ?? card.path
+    }
+
+    @discardableResult func save(_ card: Card) -> Bool {
+        return modify { next in
+            if let index = next.cards.firstIndex(where: { $0.id == card.id }) {
+                next.cards[index] = card
+            } else {
+                next.cards.append(card)
+            }
+        }
+    }
+}

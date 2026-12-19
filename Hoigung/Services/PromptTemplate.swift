@@ -1,0 +1,114 @@
+import Foundation
+
+enum PromptTemplate {
+    private struct Format {
+        let template: String
+        let marker: String
+        let prefix: String
+        let worktreeOnly: String
+
+        init(bundle: Bundle) {
+            template = String(localized: "Continue in worktree {{worktree}}. Context: {{context}}", bundle: bundle)
+            marker = String(localized: "Worktree: ", bundle: bundle)
+            prefix = String(localized: "Continue in worktree {{worktree}}. Context: ", bundle: bundle)
+            worktreeOnly = String(localized: "Work in {{worktree}}.", bundle: bundle)
+        }
+    }
+
+    private static let current = Format(bundle: .main)
+    private static let formats =
+        [current]
+        + Bundle.main.localizations.compactMap { language -> Format? in
+            guard let url = Bundle.main.url(forResource: language, withExtension: "lproj"),
+                let bundle = Bundle(url: url)
+            else { return nil }
+            return Format(bundle: bundle)
+        }
+    static let standard = current.template
+    static let variables = [
+        ("worktree", String(localized: "Worktree")), ("branch", String(localized: "Branch")),
+        ("context", String(localized: "Context Links")), ("category", String(localized: "Group")),
+        ("name", String(localized: "Task Name")), ("path", String(localized: "Full Path")),
+    ]
+
+    private static func contextValue(for card: Card) -> String {
+        let links = card.validContextLinks
+        guard !links.isEmpty else { return "" }
+        let values = links.map { link in
+            let value = link.validURL?.absoluteString ?? link.url
+            return link.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? value : "\(link.label.trimmingCharacters(in: .whitespacesAndNewlines)): \(value)"
+        }
+        return values.count == 1 ? values[0] : "\n" + values.map { "- \($0)" }.joined(separator: "\n")
+    }
+
+    private static func render(_ template: String, _ card: Card, worktree: String) throws -> String {
+        let fields = [
+            "worktree": worktree, "branch": card.branch, "context": contextValue(for: card),
+            "category": card.group, "name": card.name, "path": card.path,
+        ]
+        var rest = template[...]
+        var output = ""
+        while let opening = rest.range(of: "{{") {
+            let literal = rest[..<opening.lowerBound]
+            rest = rest[opening.upperBound...]
+            guard !literal.contains("}}"), let closing = rest.range(of: "}}"),
+                let value = fields[String(rest[..<closing.lowerBound])]
+            else { throw AppError(String(localized: "Check the template variables and double braces.")) }
+            output += literal + value
+            rest = rest[closing.upperBound...]
+        }
+        guard !rest.contains("}}"), template.count <= 2000 else {
+            throw AppError(String(localized: "Check the template format. Use up to 2,000 characters."))
+        }
+        return (output + rest).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    static func targetPath(_ path: String, workspace: String) -> String {
+        let root = URL(filePath: workspace, directoryHint: .isDirectory).standardizedFileURL.pathComponents
+        let target = URL(filePath: path, directoryHint: .isDirectory).standardizedFileURL.pathComponents
+        guard target.count > root.count, target.starts(with: root) else { return path }
+        return target.dropFirst(root.count).joined(separator: "/")
+    }
+
+    static func matchingWorktree(in preview: String, workspace: String, trees: [Worktree]) -> Worktree? {
+        for format in formats {
+            let prefixes = [format.prefix, format.worktreeOnly]
+            guard preview.hasPrefix(format.marker)
+                || prefixes.contains(where: { preview.hasPrefix($0.components(separatedBy: "{{worktree}}")[0]) })
+            else { continue }
+            for tree in trees where tree.repository == workspace && tree.path != workspace {
+                let target = targetPath(tree.path, workspace: workspace)
+                if preview.hasPrefix(format.marker + tree.path + "\n")
+                    || preview.hasPrefix(format.marker + target + "\n")
+                    || prefixes.contains(where: { preview.hasPrefix($0.replacingOccurrences(of: "{{worktree}}", with: target)) })
+                {
+                    return tree
+                }
+            }
+        }
+        return nil
+    }
+
+    static func opening(_ card: Card, template: String, workspace: String) throws -> String {
+        let target = workspace == card.path ? card.directory : targetPath(card.path, workspace: workspace)
+        if card.validContextLinks.isEmpty, let format = formats.first(where: { $0.template == template }) {
+            return try render(format.worktreeOnly, card, worktree: target)
+        }
+        return try render(template, card, worktree: target)
+    }
+
+    static func draft(_ card: Card, template: String, workspace: String) throws -> URL {
+        let text = try opening(card, template: template, workspace: workspace)
+        var parts = URLComponents()
+        parts.scheme = "codex"
+        parts.host = "threads"
+        parts.path = "/new"
+        var items = [URLQueryItem(name: "path", value: workspace)]
+        if !text.isEmpty { items.append(URLQueryItem(name: "prompt", value: text + "\n\n")) }
+        parts.queryItems = items
+        parts.percentEncodedQuery = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        guard let link = parts.url else { throw AppError(String(localized: "Could not create a chat link.")) }
+        return link
+    }
+}
