@@ -16,8 +16,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install librsvg
-        run: brew install librsvg
+      - name: Install librsvg and dmgbuild
+        run: |
+          brew install librsvg
+          python3 -m venv "$RUNNER_TEMP/dmgbuild-venv"
+          "$RUNNER_TEMP/dmgbuild-venv/bin/pip" install --quiet dmgbuild
+          echo "$RUNNER_TEMP/dmgbuild-venv/bin" >> "$GITHUB_PATH"
 
       - name: Package Hoigung.dmg and Hoigung.zip
         run: ./scripts/package-release.sh

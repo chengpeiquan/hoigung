@@ -22,10 +22,6 @@ xcodebuild -project "$root_dir/Hoigung.xcodeproj" -scheme Hoigung -configuration
     -archivePath "$working_dir/Hoigung.xcarchive" archive
 
 app_path="$working_dir/Hoigung.xcarchive/Products/Applications/Hoigung.app"
-staging_dir="$working_dir/staging"
-mkdir -p "$staging_dir/.background"
-ditto "$app_path" "$staging_dir/Hoigung.app"
-ln -s /Applications "$staging_dir/Applications"
 
 background_svg="$working_dir/Hoigung-install.svg"
 cat > "$background_svg" <<'SVG'
@@ -37,24 +33,56 @@ cat > "$background_svg" <<'SVG'
   <path d="M 410 200 L 435 225 L 410 250" fill="none" stroke="#8f8f8f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 SVG
+
+background_png_1x="$working_dir/Hoigung-install.png"
 background_png_2x="$working_dir/Hoigung-install@2x.png"
+rsvg-convert -w 680 -h 362 "$background_svg" -o "$background_png_1x"
 rsvg-convert -w 1360 -h 724 "$background_svg" -o "$background_png_2x"
-sips -s dpiWidth 144 -s dpiHeight 144 "$background_png_2x" \
-    --out "$staging_dir/.background/Hoigung-install.png" >/dev/null
-chflags hidden "$staging_dir/.background" "$staging_dir/.background/Hoigung-install.png"
 
-hdiutil create -size 24m -fs HFS+ -volname Hoigung "$read_write_image" >/dev/null
-attach_output=$(hdiutil attach -nobrowse -readwrite "$read_write_image")
-mounted_volume=$(printf '%s\n' "$attach_output" | awk -F '\t' '/\/Volumes\// { print $NF; exit }')
-[[ -n "$mounted_volume" ]]
-mounted_volume_name=${mounted_volume##*/}
-ditto "$staging_dir/Hoigung.app" "$mounted_volume/Hoigung.app"
-ln -s /Applications "$mounted_volume/Applications"
-mkdir -p "$mounted_volume/.background"
-cp "$staging_dir/.background/Hoigung-install.png" "$mounted_volume/.background/Hoigung-install.png"
+if command -v dmgbuild >/dev/null 2>&1; then
+    settings_py="$working_dir/dmgbuild-settings.py"
+    cat > "$settings_py" <<PY
+format = "UDZO"
+size = "32M"
+files = [r"$app_path"]
+symlinks = {"Applications": "/Applications"}
+background = r"$background_png_1x"
+default_view = "icon-view"
+show_status_bar = False
+show_tab_view = False
+show_toolbar = False
+show_pathbar = False
+show_sidebar = False
+window_rect = ((240, 150), (680, 390))
+icon_size = 96
+icon_locations = {
+    "Hoigung.app": (170, 225),
+    "Applications": (510, 225),
+}
+PY
+    rm -f "$release_dir/Hoigung.dmg"
+    dmgbuild -s "$settings_py" "Hoigung" "$release_dir/Hoigung.dmg"
+else
+    staging_dir="$working_dir/staging"
+    mkdir -p "$staging_dir/.background"
+    ditto "$app_path" "$staging_dir/Hoigung.app"
+    ln -s /Applications "$staging_dir/Applications"
 
-if [[ "${CI:-}" != "true" ]]; then
-    osascript <<APPLESCRIPT || echo "Warning: Finder layout skipped"
+    sips -s dpiWidth 144 -s dpiHeight 144 "$background_png_2x" \
+        --out "$staging_dir/.background/Hoigung-install.png" >/dev/null
+    chflags hidden "$staging_dir/.background" "$staging_dir/.background/Hoigung-install.png"
+
+    hdiutil create -size 24m -fs HFS+ -volname Hoigung "$read_write_image" >/dev/null
+    attach_output=$(hdiutil attach -nobrowse -readwrite "$read_write_image")
+    mounted_volume=$(printf '%s\n' "$attach_output" | awk -F '\t' '/\/Volumes\// { print $NF; exit }')
+    [[ -n "$mounted_volume" ]]
+    mounted_volume_name=${mounted_volume##*/}
+    ditto "$staging_dir/Hoigung.app" "$mounted_volume/Hoigung.app"
+    ln -s /Applications "$mounted_volume/Applications"
+    mkdir -p "$mounted_volume/.background"
+    cp "$staging_dir/.background/Hoigung-install.png" "$mounted_volume/.background/Hoigung-install.png"
+
+    osascript <<APPLESCRIPT
 tell application "Finder"
     tell disk "$mounted_volume_name"
         open
@@ -75,13 +103,14 @@ tell application "Finder"
     end tell
 end tell
 APPLESCRIPT
+
+    chflags hidden "$mounted_volume/.background" "$mounted_volume/.background/Hoigung-install.png"
+    sync
+    hdiutil detach "$mounted_volume" >/dev/null
+    mounted_volume=""
+    hdiutil convert "$read_write_image" -format UDZO -ov -o "$release_dir/Hoigung.dmg" >/dev/null
 fi
 
-chflags hidden "$mounted_volume/.background" "$mounted_volume/.background/Hoigung-install.png"
-sync
-hdiutil detach "$mounted_volume" >/dev/null
-mounted_volume=""
-hdiutil convert "$read_write_image" -format UDZO -ov -o "$release_dir/Hoigung.dmg" >/dev/null
 ditto -c -k --sequesterRsrc --keepParent "$app_path" "$release_dir/Hoigung.zip"
 codesign --verify --deep --strict "$app_path"
 unzip -tq "$release_dir/Hoigung.zip"
