@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="chevron" gradientUnits="userSpaceOnUse" x1="352" y1="368" x2="508" y2="604">
+      <stop offset="0%" stop-color="#FFA347"/>
+      <stop offset="100%" stop-color="#FF4F2B"/>
+    </linearGradient>
+  </defs>
+  <path d="M 378.49 367.88 L 508.49 459.88 A 32 32 0 0 1 508.49 512.12 L 378.49 604.12 A 32 32 0 0 1 341.51 551.88 L 434.60 486.00 L 341.51 420.12 A 32 32 0 0 1 378.49 367.88 Z" fill="url(#chevron)"/>
+  <rect x="496" y="546" width="202" height="64" rx="32" fill="#F8FAFC"/>
+</svg>

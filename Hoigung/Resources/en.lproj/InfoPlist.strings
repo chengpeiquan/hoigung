@@ -1,0 +1,2 @@
+"CFBundleDisplayName" = "Hoigung";
+"NSDocumentsFolderUsageDescription" = "Hoigung reads the Git repositories you add in Documents to identify worktrees and their current branches.";

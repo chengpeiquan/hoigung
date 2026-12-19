@@ -1,0 +1,2 @@
+"CFBundleDisplayName" = "Hoigung";
+"NSDocumentsFolderUsageDescription" = "Hoigung 需要读取文稿内已添加的 Git 仓库，以识别工作树和当前分支。";

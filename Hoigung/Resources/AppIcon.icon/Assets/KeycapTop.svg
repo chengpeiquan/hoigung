@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="keyTop" gradientUnits="userSpaceOnUse" x1="220" y1="206" x2="804" y2="766">
+      <stop offset="0%" stop-color="#353841"/>
+      <stop offset="100%" stop-color="#202228"/>
+    </linearGradient>
+  </defs>
+  <rect x="220" y="206" width="584" height="560" rx="112" fill="url(#keyTop)"/>
+  <rect x="223" y="209" width="578" height="554" rx="109" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="4"/>
+</svg>

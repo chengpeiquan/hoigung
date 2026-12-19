@@ -1,0 +1,26 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "display-p3:0.11765,0.11765,0.12941,1.00000",
+      "display-p3:0.04314,0.04314,0.05098,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [{ "image-name": "PromptGlyph.svg", "name": "Prompt" }],
+      "shadow": { "kind": "neutral", "opacity": 0.35 },
+      "translucency": { "enabled": false, "value": 0.5 }
+    },
+    {
+      "layers": [{ "image-name": "KeycapTop.svg", "name": "Keycap Top" }],
+      "shadow": { "kind": "neutral", "opacity": 0.45 },
+      "translucency": { "enabled": false, "value": 0.5 }
+    },
+    {
+      "layers": [{ "image-name": "KeycapBase.svg", "name": "Keycap Base" }],
+      "shadow": { "kind": "neutral", "opacity": 0.55 },
+      "translucency": { "enabled": false, "value": 0.5 }
+    }
+  ],
+  "supported-platforms": { "squares": "shared" }
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="ambient" cx="50%" cy="54%" r="48%">
+      <stop offset="0%" stop-color="#FF5E2B" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#FF5E2B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="keyBase" gradientUnits="userSpaceOnUse" x1="172" y1="176" x2="852" y2="856">
+      <stop offset="0%" stop-color="#2B2D33"/>
+      <stop offset="100%" stop-color="#141519"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1024" height="1024" fill="url(#ambient)"/>
+  <rect x="172" y="176" width="680" height="680" rx="152" fill="url(#keyBase)"/>
+  <rect x="174" y="178" width="676" height="676" rx="150" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="4"/>
+</svg>
