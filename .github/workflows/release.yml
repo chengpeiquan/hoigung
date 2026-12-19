@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install librsvg
+        run: brew install librsvg
+
+      - name: Package Hoigung.dmg and Hoigung.zip
+        run: ./scripts/package-release.sh
+
+      - name: Generate checksums
+        working-directory: build/release
+        run: shasum -a 256 Hoigung.dmg Hoigung.zip > SHA256SUMS.txt
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hoigung-macos
+          path: |
+            build/release/Hoigung.dmg
+            build/release/Hoigung.zip
+            build/release/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            build/release/Hoigung.dmg
+            build/release/Hoigung.zip
+            build/release/SHA256SUMS.txt

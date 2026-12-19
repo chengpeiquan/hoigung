@@ -53,7 +53,8 @@ ln -s /Applications "$mounted_volume/Applications"
 mkdir -p "$mounted_volume/.background"
 cp "$staging_dir/.background/Hoigung-install.png" "$mounted_volume/.background/Hoigung-install.png"
 
-osascript <<APPLESCRIPT
+if [[ "${CI:-}" != "true" ]]; then
+    osascript <<APPLESCRIPT || echo "Warning: Finder layout skipped"
 tell application "Finder"
     tell disk "$mounted_volume_name"
         open
@@ -74,6 +75,7 @@ tell application "Finder"
     end tell
 end tell
 APPLESCRIPT
+fi
 
 chflags hidden "$mounted_volume/.background" "$mounted_volume/.background/Hoigung-install.png"
 sync
