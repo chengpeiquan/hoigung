@@ -1,0 +1,202 @@
+import SwiftUI
+
+struct CardView: View {
+    let store: Store
+    let card: Card
+    var compact = false
+    let history: () -> Void
+    @State private var hover = false
+    private var pinned: Bool { card.pinnedAt != nil }
+
+    @ViewBuilder private var actions: some View {
+        if card.archived != true {
+            Button(
+                pinned ? String(localized: "Unpin") : String(localized: "Pin"),
+                systemImage: pinned ? "pin.slash" : "pin"
+            ) {
+                store.updateCard(card) { $0.pinnedAt = pinned ? nil : .now }
+            }
+            Button(
+                card.favorite == true
+                    ? String(localized: "Remove from Favorites") : String(localized: "Add to Favorites"),
+                systemImage: card.favorite == true ? "star.slash" : "star"
+            ) {
+                store.updateCard(card) { $0.favorite = $0.favorite != true }
+            }
+            Divider()
+        }
+        Button(String(localized: "Chat History"), systemImage: "clock.arrow.circlepath", action: history)
+        let links = card.validContextLinks
+        if links.count == 1, let link = links.first, let url = link.validURL {
+            let label = link.label.trimmingCharacters(in: .whitespacesAndNewlines)
+            Button(
+                label.isEmpty
+                    ? String(localized: "Open Context Link")
+                    : String(format: String(localized: "Open %@"), label),
+                systemImage: "doc.text"
+            ) {
+                NSWorkspace.shared.open(url)
+                store.closePanel()
+            }
+        } else if links.count > 1 {
+            Menu(String(localized: "Open Context Links"), systemImage: "doc.text") {
+                ForEach(links) { link in
+                    if let url = link.validURL {
+                        let label = link.label.trimmingCharacters(in: .whitespacesAndNewlines)
+                        Button(label.isEmpty ? (url.host ?? link.url) : label) {
+                            NSWorkspace.shared.open(url)
+                            store.closePanel()
+                        }
+                    }
+                }
+            }
+        }
+        Button(String(localized: "Show in Finder"), systemImage: "folder") {
+            NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: card.path)
+            store.closePanel()
+        }
+        Button(editorTitle, systemImage: "chevron.left.forwardslash.chevron.right") { store.openInEditor(card) }
+        Divider()
+        Button(String(localized: "Edit Card…"), systemImage: "pencil") {
+            if compact { store.showManager(store.section, card) } else { store.editing = card }
+        }
+        Button(
+            card.archived == true ? String(localized: "Restore Card") : String(localized: "Archive Card"),
+            systemImage: "archivebox"
+        ) {
+            store.updateCard(card) { $0.archived = $0.archived != true }
+        }
+        Divider()
+        Button(String(localized: "Delete Card"), systemImage: "trash", role: .destructive) {
+            if compact { store.showManager(store.section, nil) }
+            store.deletingCard = card
+        }.disabled(store.editing != nil || store.deletingCard != nil)
+    }
+
+    private var editorTitle: String {
+        String(format: String(localized: "Open in %@"), store.editor(for: card)?.name ?? String(localized: "Editor"))
+    }
+
+    var body: some View {
+        let problem = store.unavailable(card)
+        Group {
+            if compact {
+                compactCard(problem: problem)
+            } else {
+                dashboardCard(problem: problem)
+            }
+        }
+        .contextMenu { actions }
+    }
+
+    private func compactCard(problem: String?) -> some View {
+        Button {
+            store.open(card)
+        } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 5) {
+                    Text(card.name).font(.system(size: 13, weight: .semibold))
+                    Text(groupName)
+                        .font(.caption).foregroundStyle(.secondary)
+                        .frame(maxWidth: 66).fixedSize()
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Color.primary.opacity(0.09), in: Capsule())
+                    flags
+                }
+                HStack(spacing: 5) {
+                    branch
+                    if let problem {
+                        Text(problem).font(.caption).foregroundStyle(.orange).fixedSize()
+                    }
+                }
+            }
+            .lineLimit(1)
+            .padding(.trailing, 2 * ActionIcon.size + PanelLayout.gap + 6)
+        }
+        .buttonStyle(PanelRowStyle())
+        .disabled(problem != nil || card.archived == true)
+        .help(problem ?? String(localized: "Open a new Codex draft without sending it"))
+        .overlay(alignment: .trailing) {
+            controls.padding(.trailing, PanelLayout.cardInset)
+        }
+    }
+
+    private func dashboardCard(problem: String?) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Button {
+                store.open(card)
+            } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(card.name).font(.system(size: 16, weight: .semibold)).lineLimit(1)
+                    branch
+                    Text(card.path).font(.caption).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.head)
+                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            }.buttonStyle(.plain).disabled(problem != nil || card.archived == true)
+                .help(problem ?? String(localized: "Open a new Codex draft without sending it"))
+            HStack(spacing: 6) {
+                Text(groupName)
+                    .font(.callout.weight(.semibold)).lineLimit(1)
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 9).padding(.vertical, 3)
+                    .background(Color.accentColor.opacity(0.2), in: Capsule())
+                flags
+                if let problem { Text(problem).font(.caption).lineLimit(1).foregroundStyle(.orange) }
+                Spacer(minLength: 0)
+                controls
+            }
+        }
+        .padding(17)
+        .background { RowHighlight(hovered: hover, compact: false) }
+        .glassEffect(.regular, in: .rect(cornerRadius: 18))
+        .onHover { hover = $0 }
+    }
+
+    private var groupName: String { card.group.isEmpty ? String(localized: "Ungrouped") : card.group }
+
+    private var branch: some View {
+        Label(card.branch, systemImage: "arrow.triangle.branch")
+            .font(.system(.callout, design: .monospaced))
+            .lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
+    }
+
+    @ViewBuilder private var flags: some View {
+        if pinned {
+            Image(systemName: "pin.fill").font(.caption).accessibilityLabel(String(localized: "Pinned"))
+        }
+        if card.favorite == true {
+            Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow).accessibilityLabel(
+                String(localized: "Favorite"))
+        }
+    }
+
+    private var controls: some View {
+        HStack(spacing: PanelLayout.gap) {
+            Button { store.openInEditor(card) } label: {
+                ActionIcon(symbol: "chevron.left.forwardslash.chevron.right")
+            }.buttonStyle(.plain).accessibilityLabel(editorTitle).help(editorTitle)
+            Menu {
+                actions
+            } label: {
+                ActionIcon(symbol: "ellipsis.circle")
+            }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+                .accessibilityLabel(String(localized: "More Actions")).help(String(localized: "More Actions"))
+        }
+    }
+}
+
+struct DeleteCardSheet: View {
+    let store: Store
+    let card: Card
+    var onDelete: () -> Void = {}
+
+    var body: some View {
+        RemovalSheet(
+            title: String(localized: "Delete card “\(card.name)”?"),
+            message: String(
+                localized: "Only the shortcut will be deleted. The worktree, branch and chat history will stay intact."),
+            actionTitle: String(localized: "Delete Card")
+        ) {
+            if store.deleteCard(card) { onDelete() }
+        }
+    }
+}

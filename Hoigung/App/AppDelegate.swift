@@ -1,0 +1,188 @@
+import AppKit
+import Carbon.HIToolbox
+import SwiftUI
+
+@MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+    private let store = Store()
+    private let panel = MenuPanel()
+    private var status: NSStatusItem!
+    private var manager: NSWindow?
+    private var hotKey: EventHotKeyRef?
+
+    private var backgroundLaunch = false
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        backgroundLaunch = CommandLine.arguments.contains("--background")
+            || NSAppleEventManager.shared().currentAppleEvent?.paramDescriptor(forKeyword: keyAELaunchedAsLogInItem) != nil
+        if backgroundLaunch { NSApp.setActivationPolicy(.accessory) }
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(reopenManager),
+            name: .init(Bundle.main.bundleIdentifier! + ".showManager"), object: nil)
+        status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        status.autosaveName = "Hoigung"
+        if let button = status.button {
+            button.image =
+                NSImage(named: "HoigungStatus")
+                ?? NSImage(systemSymbolName: "arrow.triangle.branch", accessibilityDescription: "Hoigung")
+            button.image?.size = NSSize(width: 18, height: 18)
+            button.image?.accessibilityDescription = "Hoigung"
+            button.image?.isTemplate = true
+            button.toolTip = "Hoigung"
+            button.target = self
+            button.action = #selector(togglePanel)
+        }
+        store.closePanel = { [weak self] in self?.panel.dismiss() }
+        store.showManager = { [weak self] section, card in self?.showWindow(section, card: card) }
+        store.registerShortcut = { [weak self] value in self?.setShortcut(value) ?? false }
+        installMenu()
+        store.updates.startAutomaticChecks()
+        installHotKeyHandler()
+        if !setShortcut(store.data.shortcut) {
+            store.issue = String(localized: "This shortcut is in use. Choose another one in Settings.")
+        }
+        if backgroundLaunch || NSAppleEventManager.shared().currentAppleEvent?.paramDescriptor(forKeyword: keyAELaunchedAsLogInItem) != nil {
+            NSApp.setActivationPolicy(.accessory)
+        } else {
+            showWindow(.all)
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showWindow()
+        return false
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === manager else { return }
+        NSApp.setActivationPolicy(.accessory)
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        if manager?.isVisible == true && !store.failed.isEmpty { store.refresh() }
+    }
+
+    @objc func togglePanel() {
+        guard let button = status.button else { return }
+        if panel.isVisible {
+            panel.dismiss()
+            return
+        }
+        panel.present(below: button, store: store)
+        store.refresh()
+    }
+
+    func showWindow(_ section: SectionID? = nil, card: Card? = nil) {
+        panel.dismiss()
+        let switchingToRegular = NSApp.activationPolicy() != .regular
+        if switchingToRegular { NSApp.setActivationPolicy(.regular) }
+        if manager == nil {
+            let window = NSWindow(
+                contentRect: NSRect(x: 0, y: 0, width: 980, height: 660),
+                styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView], backing: .buffered,
+                defer: false)
+            window.title = "Hoigung"
+            window.titlebarAppearsTransparent = true
+            window.titlebarSeparatorStyle = .none
+            window.toolbarStyle = .unified
+            window.isReleasedWhenClosed = false
+            window.delegate = self
+            window.contentViewController = NSHostingController(rootView: ManagerView(store: store))
+            window.setContentSize(NSSize(width: 980, height: 660))
+            window.center()
+            window.setFrameAutosaveName("HoigungManager")
+            manager = window
+        }
+        if let section, store.editing == nil {
+            store.section = section
+            store.query = ""
+        }
+        guard let window = manager else { return }
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        if switchingToRegular {
+            DispatchQueue.main.async { [weak window] in
+                guard let window, window.isVisible, !window.isMiniaturized else { return }
+                NSApp.activate()
+                window.makeKeyAndOrderFront(nil)
+            }
+        } else {
+            NSApp.activate()
+        }
+        store.refresh()
+        if let card, store.editing == nil { store.editing = card }
+    }
+
+    @objc private func preferences() { showWindow(.settings) }
+    @objc private func checkForUpdates() {
+        showWindow(.settings)
+        Task { await store.updates.check() }
+    }
+    @objc private func reopenManager(_ notification: Notification) { showWindow() }
+
+    private func installMenu() {
+        let menu = NSMenu()
+        func submenu(_ name: String) -> NSMenu {
+            let item = menu.addItem(withTitle: name, action: nil, keyEquivalent: "")
+            let sub = NSMenu(title: name)
+            item.submenu = sub
+            return sub
+        }
+        let appMenu = submenu("Hoigung")
+        appMenu.addItem(withTitle: String(localized: "Settings…"), action: #selector(preferences), keyEquivalent: ",")
+            .target = self
+        appMenu.addItem(withTitle: String(localized: "Check for Updates"), action: #selector(checkForUpdates), keyEquivalent: "")
+            .target = self
+        appMenu.addItem(.separator())
+        appMenu.addItem(
+            withTitle: String(localized: "Quit Hoigung"), action: #selector(NSApplication.terminate(_:)),
+            keyEquivalent: "q")
+        let file = submenu(String(localized: "File"))
+        file.addItem(
+            withTitle: String(localized: "Show Worktree Panel"), action: #selector(togglePanel), keyEquivalent: "k"
+        ).target = self
+        file.addItem(
+            withTitle: String(localized: "Close Window"), action: #selector(NSWindow.performClose(_:)),
+            keyEquivalent: "w")
+        let edit = submenu(String(localized: "Edit"))
+        for (name, action, key) in [
+            (String(localized: "Undo"), "undo:", "z"), (String(localized: "Cut"), "cut:", "x"),
+            (String(localized: "Copy"), "copy:", "c"), (String(localized: "Paste"), "paste:", "v"),
+            (String(localized: "Select All"), "selectAll:", "a"),
+        ] {
+            edit.addItem(withTitle: name, action: Selector(action), keyEquivalent: key)
+        }
+        NSApp.mainMenu = menu
+    }
+
+    private func installHotKeyHandler() {
+        var event = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(
+            GetApplicationEventTarget(),
+            { _, _, _ in
+                Task { @MainActor in (NSApp.delegate as? AppDelegate)?.togglePanel() }
+                return noErr
+            }, 1, &event, nil, nil)
+    }
+
+    private func setShortcut(_ key: String) -> Bool {
+        let keys = [
+            "H": kVK_ANSI_H, "D": kVK_ANSI_D, "W": kVK_ANSI_W,
+            "G": kVK_ANSI_G, "J": kVK_ANSI_J, "K": kVK_ANSI_K,
+        ]
+        var next: EventHotKeyRef?
+        if !key.isEmpty {
+            guard let code = keys[key],
+                RegisterEventHotKey(
+                    UInt32(code), UInt32(controlKey | optionKey),
+                    EventHotKeyID(signature: 0x484F_4947, id: UInt32(code)), GetApplicationEventTarget(), 0, &next)
+                    == noErr
+            else { return false }
+        }
+        if let hotKey { UnregisterEventHotKey(hotKey) }
+        hotKey = next
+        return true
+    }
+}
