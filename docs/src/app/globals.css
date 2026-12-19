@@ -1,0 +1,93 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'blackwork/tailwind.css';
+@import '@blackwork/docs/tailwind.css';
+@plugin '@tailwindcss/typography';
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  body {
+    @apply min-h-dvh overflow-x-clip bg-background text-foreground antialiased;
+  }
+
+  article :where(h2, h3, h4)[id] {
+    scroll-margin-top: 6rem;
+  }
+}
+
+[data-docs-region='home-shell'] {
+  min-height: calc(100dvh - 8rem);
+}
+
+/* Pure monochrome architectural dark hero (Next.js / Blackwork aesthetic) */
+.dark [data-docs-region='home-shell'] {
+  position: relative;
+  background-image:
+    radial-gradient(
+      48rem 26rem at 50% 0%,
+      rgba(255, 255, 255, 0.065),
+      transparent 70%
+    ),
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    64px 64px,
+    64px 64px;
+  background-position:
+    top center,
+    top center,
+    top center;
+}
+
+.dark [data-docs-region='home-shell']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    52rem 34rem at 50% 24%,
+    transparent 20%,
+    hsl(var(--background)) 82%
+  );
+}
+
+.dark [data-docs-region='home-shell'] > * {
+  position: relative;
+  z-index: 1;
+}
+
+[data-docs-region='home-hero'] > div:has(> img[alt='Hoigung']) {
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+[data-docs-region='home-hero'] > div:has(> img[alt='Hoigung']) > [role='none'],
+[data-docs-region='home-hero']
+  > div:has(> img[alt='Hoigung'])
+  > [data-orientation='vertical'] {
+  display: none;
+}
+
+[data-docs-region='home-hero'] img[alt='Hoigung'] {
+  height: 4.75rem;
+  width: 4.75rem;
+  border-radius: 1.125rem;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 16px 40px -10px rgba(0, 0, 0, 0.8);
+}
+
+[data-docs-region='home-hero'] h1 {
+  max-width: 24ch;
+  line-height: 1.1;
+  white-space: pre-line;
+  letter-spacing: -0.03em;
+}
+
+.dark [data-docs-region='home-hero'] h1 {
+  background: linear-gradient(180deg, #ffffff 25%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
