@@ -4,7 +4,7 @@ description: Click New Card on launch, understand where repositories and worktre
 order: 2
 ---
 
-Open the Hoigung window, click **+ New Card** in **All Worktrees**, and choose a repository from the menu (repositories known to Codex CLI appear automatically).
+Open the Hoigung window, click **`+`** in the top-right toolbar of **All Worktrees** or any **group** (or press `⌘N`), and choose a repository (repositories known to Codex CLI appear automatically). Inside a group, **`+`** scopes to repositories in that group and opens the card sheet directly when the group has only one repository. You can also click **`+`** next to any repository in **Repositories**.
 
 ## Pick a worktree and save
 
@@ -28,6 +28,8 @@ If a repository is not in the menu yet, open **Repositories** in the sidebar and
 2. Filter by group if needed and click a card.
 3. Hoigung checks the worktree path and bound branch before opening. If the branch changed, Hoigung stops and warns you.
 4. Codex opens a new draft prefilled with the worktree and link. Review and send manually.
+
+> Prefer a CLI workflow (such as Codex CLI in your terminal)? Switch **Settings → Cards & Chats → Default Card Action** to **Copy Prompt to Clipboard**. Clicking a card still verifies the branch first, then copies the rendered prompt for pasting. The card **…** menu also keeps the opposite quick action (**Copy Prompt** / **Open in Codex**).
 
 ![Hoigung menu bar popover](/screenshots/en-popover.png)
 

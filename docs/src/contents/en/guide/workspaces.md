@@ -6,7 +6,7 @@ order: 3
 
 ## Workspace modes
 
-Choose how Codex opens a linked worktree in **Settings → New Codex Chat → Open directly in the worktree**.
+Choose how Codex opens a linked worktree in **Settings → Cards & Chats → Open directly in the worktree**.
 
 ### Main repository (default)
 

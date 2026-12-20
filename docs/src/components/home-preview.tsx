@@ -120,8 +120,8 @@ export function HomePreview({ locale }: Readonly<{ locale: string }>) {
                     ? 'Hoigung 主窗口界面：按分组管理本地 Git 工作树卡片'
                     : 'Hoigung main window organizing local Git worktree cards by group'
                 }
-                width={1962}
-                height={1322}
+                width={1960}
+                height={1320}
                 className="block h-auto w-full"
               />
             </div>
