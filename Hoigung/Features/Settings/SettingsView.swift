@@ -73,8 +73,19 @@ struct SettingsView: View {
                     ).labelsHidden()
                 }
             }
-            updateSettings
-            DetailSection(String(localized: "New Codex Chat")) {
+            DetailSection(String(localized: "Cards & Chats")) {
+                LabeledContent(String(localized: "Default Card Action")) {
+                    Picker(
+                        String(localized: "Default Card Action"),
+                        selection: Binding(
+                            get: { store.data.defaultCardAction },
+                            set: { value in store.modify { $0.defaultCardAction = value } })
+                    ) {
+                        Text(String(localized: "New Draft in Codex")).tag(CardAction.codex)
+                        Text(String(localized: "Copy Prompt to Clipboard")).tag(CardAction.copyPrompt)
+                    }.labelsHidden().fixedSize()
+                }
+                Divider()
                 LabeledContent(String(localized: "Open directly in the worktree")) {
                     Toggle(
                         String(localized: "Open directly in the worktree"),
@@ -95,6 +106,7 @@ struct SettingsView: View {
             }
             editor
             localData
+            updateSettings
             DetailSection(String(localized: "About")) {
                 LabeledContent(String(localized: "GitHub Repository")) {
                     let repository = "chengpeiquan/hoigung"

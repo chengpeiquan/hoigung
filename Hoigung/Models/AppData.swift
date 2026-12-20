@@ -1,5 +1,10 @@
 import Foundation
 
+enum CardAction: String, Codable {
+    case codex
+    case copyPrompt
+}
+
 struct CardData: Codable, Equatable {
     var cards: [Card] = []
     var repositories: [String] = []
@@ -10,6 +15,7 @@ struct CardData: Codable, Equatable {
 struct SettingsData: Codable, Equatable {
     var template = PromptTemplate.standard
     var shortcut: String = ""
+    var defaultCardAction: CardAction?
     var openWorktreeDirectly: Bool?
     var editorBundleIdentifier: String?
     var groupEditors: [String: String]?
@@ -22,6 +28,7 @@ struct AppData {
     var repositories: [String] = []
     var template = PromptTemplate.standard
     var shortcut: String = ""
+    var defaultCardAction = CardAction.codex
     var openWorktreeDirectly: Bool?
     var repositoryGroups: [String: String]?
     var groupOrder: [String]?
@@ -39,6 +46,7 @@ struct AppData {
         groupOrder = cardData.groupOrder
         template = settings.template
         shortcut = settings.shortcut
+        defaultCardAction = settings.defaultCardAction ?? .codex
         openWorktreeDirectly = settings.openWorktreeDirectly
         editorBundleIdentifier = settings.editorBundleIdentifier
         groupEditors = settings.groupEditors
@@ -53,7 +61,8 @@ struct AppData {
 
     var settingsData: SettingsData {
         SettingsData(
-            template: template, shortcut: shortcut, openWorktreeDirectly: openWorktreeDirectly,
+            template: template, shortcut: shortcut, defaultCardAction: defaultCardAction,
+            openWorktreeDirectly: openWorktreeDirectly,
             editorBundleIdentifier: editorBundleIdentifier, groupEditors: groupEditors,
             repositoryEditors: repositoryEditors, additionalEditors: additionalEditors)
     }

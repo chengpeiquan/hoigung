@@ -7,6 +7,7 @@ import SwiftUI
     private let panel = MenuPanel()
     private var status: NSStatusItem!
     private var manager: NSWindow?
+    private var waitingForRepositories = false
     private var hotKey: EventHotKeyRef?
 
     private var backgroundLaunch = false
@@ -36,6 +37,7 @@ import SwiftUI
         }
         store.closePanel = { [weak self] in self?.panel.dismiss() }
         store.showManager = { [weak self] section, card in self?.showWindow(section, card: card) }
+        store.showNewCardMenu = { [weak self] in self?.showNewCardMenu() }
         store.registerShortcut = { [weak self] value in self?.setShortcut(value) ?? false }
         installMenu()
         store.updates.startAutomaticChecks()
@@ -116,6 +118,60 @@ import SwiftUI
     }
 
     @objc private func preferences() { showWindow(.settings) }
+
+    @objc private func showNewCardMenu() {
+        guard !waitingForRepositories, let manager, manager.attachedSheet == nil,
+            store.editing == nil, NSApp.modalWindow == nil else { return }
+        if !manager.isKeyWindow { showWindow() }
+        if !store.hasLoadedRepositories || store.discovering {
+            let section = store.section
+            let discovery = store.discoverRepositories()
+            waitingForRepositories = true
+            Task {
+                await discovery.value
+                waitingForRepositories = false
+                guard manager.isKeyWindow, store.section == section else { return }
+                showNewCardMenu()
+            }
+            return
+        }
+        let choices = store.newCardRepositories
+        guard let first = choices.first else {
+            addLocalRepository()
+            return
+        }
+        if choices.count == 1 {
+            store.newCard(in: first)
+            return
+        }
+        let menu = NSMenu()
+        let names = Dictionary(grouping: choices, by: \.name)
+        for repository in choices {
+            let title = names[repository.name]?.count == 1 ? repository.name : repository.root
+            let item = menu.addItem(withTitle: title, action: #selector(selectRepository(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = repository
+            item.toolTip = repository.root
+        }
+        switch store.section {
+        case .group: break
+        default:
+            menu.addItem(.separator())
+            menu.addItem(
+                withTitle: String(localized: "Add Local Repository…"), action: #selector(addLocalRepository),
+                keyEquivalent: ""
+            ).target = self
+        }
+        let toolbar = NSPoint(x: manager.frame.maxX - menu.size.width - 12, y: manager.contentLayoutRect.maxY + manager.frame.minY)
+        menu.popUp(positioning: nil, at: NSApp.currentEvent?.type == .leftMouseUp ? NSEvent.mouseLocation : toolbar, in: nil)
+    }
+
+    @objc private func selectRepository(_ item: NSMenuItem) {
+        if let repository = item.representedObject as? Repository { store.newCard(in: repository) }
+    }
+
+    @objc private func addLocalRepository() { store.addRepository(createCard: true) }
+
     @objc private func checkForUpdates() {
         showWindow(.settings)
         Task { await store.updates.check() }
@@ -140,6 +196,8 @@ import SwiftUI
             withTitle: String(localized: "Quit Hoigung"), action: #selector(NSApplication.terminate(_:)),
             keyEquivalent: "q")
         let file = submenu(String(localized: "File"))
+        file.addItem(withTitle: String(localized: "New Card"), action: #selector(showNewCardMenu), keyEquivalent: "n")
+            .target = self
         file.addItem(
             withTitle: String(localized: "Show Worktree Panel"), action: #selector(togglePanel), keyEquivalent: "k"
         ).target = self

@@ -18,14 +18,14 @@ struct QuickPanel: View {
             HStack(spacing: PanelLayout.gap) {
                 if let selected {
                     Button(String(localized: "Back"), systemImage: "chevron.left") { self.selected = nil }
-                        .labelStyle(.iconOnly).buttonStyle(.plain).frame(width: 24, height: 24).help(
+                        .labelStyle(.iconOnly).buttonStyle(.plain).frame(width: 24, height: 24).controlHover().help(
                             String(localized: "Back to worktrees"))
                     Text(selected.name).font(.headline).lineLimit(1)
                 } else {
                     Picker(String(localized: "View"), selection: $history) {
                         Text(String(localized: "Worktree")).tag(false)
                         Text(String(localized: "Recent Chats")).tag(true)
-                    }.labelsHidden().pickerStyle(.segmented)
+                    }.labelsHidden().pickerStyle(.segmented).controlHover()
                 }
                 Spacer(minLength: 0)
                 Button {
@@ -52,7 +52,7 @@ struct QuickPanel: View {
                     Text(issue).font(.caption).foregroundStyle(.red).lineLimit(3)
                     Spacer()
                     Button(String(localized: "Close"), systemImage: "xmark") { store.issue = nil }.labelStyle(.iconOnly)
-                        .buttonStyle(.plain)
+                        .buttonStyle(.plain).controlHover()
                 }.padding(.horizontal, PanelLayout.inset)
             }
         }
@@ -89,7 +89,7 @@ struct QuickPanel: View {
                             height: PanelLayout.controlHeight
                         )
                         .background(current ? Color.primary.opacity(0.1) : .clear, in: .rect(cornerRadius: 6))
-                        .contentShape(Rectangle())
+                        .controlHover()
                     }.buttonStyle(.plain).foregroundStyle(current ? .primary : .secondary)
                 }
             }

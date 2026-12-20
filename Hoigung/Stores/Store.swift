@@ -7,7 +7,8 @@ import Observation
     private(set) var trees: [Worktree] = []
     private(set) var repositoryTrees: [String: [Worktree]] = [:]
     private(set) var discovered: [Repository] = []
-    private(set) var discovering = false
+    private var discoveryTask: Task<Void, Never>?
+    var discovering: Bool { discoveryTask != nil }
     private(set) var hasLoadedRepositories = false
     private(set) var discoveryError: String?
     private(set) var failed: [String: String] = [:]
@@ -21,6 +22,7 @@ import Observation
     var section = SectionID.all
     var query = ""
     var showManager: (SectionID, Card?) -> Void = { _, _ in }
+    var showNewCardMenu: () -> Void = {}
     var closePanel: () -> Void = {}
     var registerShortcut: (String) -> Bool = { _ in false }
     init() {
@@ -45,19 +47,20 @@ import Observation
         card.repositoryRoot ?? trees.first(where: { $0.path == card.path })?.repository
     }
 
-    func discoverRepositories() {
-        guard !discovering else { return }
-        discovering = true
+    @discardableResult func discoverRepositories() -> Task<Void, Never> {
+        if let discoveryTask { return discoveryTask }
         discoveryError = nil
-        Task {
+        let task = Task {
             defer {
                 hasLoadedRepositories = true
-                discovering = false
+                discoveryTask = nil
             }
             do {
                 discovered = try await Task.detached { try CodexService.repositories() }.value
             } catch { discoveryError = error.localizedDescription }
         }
+        discoveryTask = task
+        return task
     }
 
     func refresh() {
@@ -99,10 +102,6 @@ import Observation
         return result
     }
 
-    func cacheTrees(_ trees: [Worktree], for repository: Repository) {
-        repositoryTrees[repository.root] = trees
-    }
-
     @discardableResult func modify(_ edit: (inout AppData) -> Void) -> Bool {
         guard safeToSave else {
             issue = String(localized: "Could not read the existing configuration. Saving is disabled.")
@@ -128,7 +127,7 @@ import Observation
         }
     }
 
-    func addRepository() {
+    func addRepository(createCard: Bool = false) {
         let panel = NSOpenPanel()
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
@@ -146,14 +145,17 @@ import Observation
                     issue = String(localized: "This repository has already been added.")
                     return
                 }
-                modify { $0.repositories.append(root) }
+                guard modify({ $0.repositories.append(root) }) else { return }
                 refresh()
+                if createCard, let repository = repositories.first(where: { $0.root == root }) {
+                    newCard(in: repository)
+                }
             } catch { issue = error.localizedDescription }
         }
     }
 
-    func open(_ card: Card) {
-        guard !checkingCard else { return }
+    func perform(_ action: CardAction, on card: Card, onCopy: @escaping () -> Void) {
+        guard !checkingCard, card.archived != true else { return }
         checkingCard = true
         Task {
             defer { checkingCard = false }
@@ -171,14 +173,29 @@ import Observation
                 guard data.cards.contains(card), trees.contains(tree) else {
                     throw AppError(String(localized: "The card has changed. Try again."))
                 }
-                let link = try PromptTemplate.draft(card, template: data.template, workspace: workspace(for: card))
-                guard NSWorkspace.shared.open(link) else {
-                    throw AppError(String(localized: "No Codex desktop app is available to open this link."))
+                let workspace = workspace(for: card)
+                switch action {
+                case .codex:
+                    let link = try PromptTemplate.draft(card, template: data.template, workspace: workspace)
+                    guard NSWorkspace.shared.open(link) else {
+                        throw AppError(String(localized: "No Codex desktop app is available to open this link."))
+                    }
+                    closePanel()
+                case .copyPrompt:
+                    let text = try PromptTemplate.opening(card, template: data.template, workspace: workspace)
+                    guard !text.isEmpty else {
+                        throw AppError(String(localized: "The prompt is empty. Check the prompt template."))
+                    }
+                    let pasteboard = NSPasteboard.general
+                    pasteboard.clearContents()
+                    guard pasteboard.setString(text, forType: .string) else {
+                        throw AppError(String(localized: "Could not copy the prompt to the clipboard."))
+                    }
+                    onCopy()
                 }
                 var updated = card
                 updated.lastOpened = .now
                 save(updated)
-                closePanel()
             } catch {
                 issue = error.localizedDescription
                 refresh()

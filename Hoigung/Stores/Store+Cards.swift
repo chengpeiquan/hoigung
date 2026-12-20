@@ -5,10 +5,10 @@ extension Store {
         modify { $0.cards.removeAll { $0.id == card.id } }
     }
 
-    func newCard(in repository: Repository, trees: [Worktree] = []) {
-        let name = data.repositoryGroups?[repository.root] ?? group(for: repository) ?? repository.name
+    func newCard(in repository: Repository) {
+        guard editing == nil else { return }
+        let name = group(for: repository) ?? ""
         editing = Card(group: name, repositoryRoot: repository.root)
-        cacheTrees(trees, for: repository)
     }
 
     func saveCard(_ card: Card, in repository: Repository) -> Bool {

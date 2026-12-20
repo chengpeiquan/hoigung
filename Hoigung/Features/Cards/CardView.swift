@@ -5,11 +5,31 @@ struct CardView: View {
     let card: Card
     var compact = false
     let history: () -> Void
-    @State private var hover = false
+    @State private var copyID: UUID?
     private var pinned: Bool { card.pinnedAt != nil }
+    private var defaultAction: CardAction { store.data.defaultCardAction }
+    private var actionHelp: String {
+        switch defaultAction {
+        case .codex: String(localized: "Open a new Codex draft without sending it")
+        case .copyPrompt: String(localized: "Check the branch and copy the prompt to the clipboard")
+        }
+    }
+
+    private func perform(_ action: CardAction) {
+        store.perform(action, on: card) { copyID = UUID() }
+    }
 
     @ViewBuilder private var actions: some View {
         if card.archived != true {
+            Group {
+                switch defaultAction {
+                case .codex:
+                    Button(String(localized: "Copy Prompt"), systemImage: "doc.on.doc") { perform(.copyPrompt) }
+                case .copyPrompt:
+                    Button(String(localized: "Open in Codex"), systemImage: "arrow.up.forward.app") { perform(.codex) }
+                }
+            }.disabled(store.unavailable(card) != nil || store.checkingCard)
+            Divider()
             Button(
                 pinned ? String(localized: "Unpin") : String(localized: "Pin"),
                 systemImage: pinned ? "pin.slash" : "pin"
@@ -79,60 +99,68 @@ struct CardView: View {
 
     var body: some View {
         let problem = store.unavailable(card)
-        Group {
+        Button {
+            perform(defaultAction)
+        } label: {
             if compact {
                 compactCard(problem: problem)
             } else {
                 dashboardCard(problem: problem)
             }
         }
+        .buttonStyle(PanelRowStyle(compact: compact))
+        .disabled(problem != nil || card.archived == true)
+        .help(problem ?? actionHelp)
+        .overlay(alignment: compact ? .trailing : .bottomTrailing) {
+            controls.padding(.trailing, compact ? PanelLayout.cardInset : 17)
+                .padding(.bottom, compact ? 0 : 17)
+        }
         .contextMenu { actions }
+        .overlay {
+            if let copyID {
+                Label(String(localized: "Prompt Copied"), systemImage: "checkmark.circle.fill")
+                    .font(.callout.weight(.medium))
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(.regularMaterial, in: Capsule())
+                    .allowsHitTesting(false)
+                    .task(id: copyID) {
+                        try? await Task.sleep(for: .milliseconds(1400))
+                        if !Task.isCancelled { self.copyID = nil }
+                    }
+            }
+        }
+        .animation(.easeInOut(duration: 0.15), value: copyID)
     }
 
     private func compactCard(problem: String?) -> some View {
-        Button {
-            store.open(card)
-        } label: {
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 5) {
-                    Text(card.name).font(.system(size: 13, weight: .semibold))
-                    Text(groupName)
-                        .font(.caption).foregroundStyle(.secondary)
-                        .frame(maxWidth: 66).fixedSize()
-                        .padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(Color.primary.opacity(0.09), in: Capsule())
-                    flags
-                }
-                HStack(spacing: 5) {
-                    branch
-                    if let problem {
-                        Text(problem).font(.caption).foregroundStyle(.orange).fixedSize()
-                    }
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 5) {
+                Text(card.name).font(.system(size: 13, weight: .semibold))
+                Text(groupName)
+                    .font(.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: 66).fixedSize()
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(Color.primary.opacity(0.09), in: Capsule())
+                flags
+            }
+            HStack(spacing: 5) {
+                branch
+                if let problem {
+                    Text(problem).font(.caption).foregroundStyle(.orange).fixedSize()
                 }
             }
-            .lineLimit(1)
-            .padding(.trailing, 2 * ActionIcon.size + PanelLayout.gap + 6)
         }
-        .buttonStyle(PanelRowStyle())
-        .disabled(problem != nil || card.archived == true)
-        .help(problem ?? String(localized: "Open a new Codex draft without sending it"))
-        .overlay(alignment: .trailing) {
-            controls.padding(.trailing, PanelLayout.cardInset)
-        }
+        .lineLimit(1)
+        .padding(.trailing, controlsWidth + 6)
     }
 
     private func dashboardCard(problem: String?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Button {
-                store.open(card)
-            } label: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(card.name).font(.system(size: 16, weight: .semibold)).lineLimit(1)
-                    branch
-                    Text(card.path).font(.caption).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.head)
-                }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-            }.buttonStyle(.plain).disabled(problem != nil || card.archived == true)
-                .help(problem ?? String(localized: "Open a new Codex draft without sending it"))
+            VStack(alignment: .leading, spacing: 6) {
+                Text(card.name).font(.system(size: 16, weight: .semibold)).lineLimit(1)
+                branch
+                Text(card.path).font(.caption).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.head)
+            }
             HStack(spacing: 6) {
                 Text(groupName)
                     .font(.callout.weight(.semibold)).lineLimit(1)
@@ -142,13 +170,9 @@ struct CardView: View {
                 flags
                 if let problem { Text(problem).font(.caption).lineLimit(1).foregroundStyle(.orange) }
                 Spacer(minLength: 0)
-                controls
+                Color.clear.frame(width: controlsWidth, height: ActionIcon.size)
             }
         }
-        .padding(17)
-        .background { RowHighlight(hovered: hover, compact: false) }
-        .glassEffect(.regular, in: .rect(cornerRadius: 18))
-        .onHover { hover = $0 }
     }
 
     private var groupName: String { card.group.isEmpty ? String(localized: "Ungrouped") : card.group }
@@ -168,6 +192,8 @@ struct CardView: View {
                 String(localized: "Favorite"))
         }
     }
+
+    private var controlsWidth: CGFloat { 2 * ActionIcon.size + PanelLayout.gap }
 
     private var controls: some View {
         HStack(spacing: PanelLayout.gap) {

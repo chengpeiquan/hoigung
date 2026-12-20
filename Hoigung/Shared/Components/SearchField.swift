@@ -9,7 +9,7 @@ struct SearchField: View {
             TextField(placeholder, text: $query).textFieldStyle(.plain)
             if !query.isEmpty {
                 Button(String(localized: "Clear"), systemImage: "xmark.circle.fill") { query = "" }
-                    .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(.secondary)
+                    .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(.secondary).controlHover()
             }
         }
         .padding(.horizontal, PanelLayout.rowInset).frame(height: PanelLayout.controlHeight)

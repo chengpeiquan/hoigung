@@ -106,13 +106,23 @@ struct ManagerView: View {
             .navigationTitle(store.section.title)
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
+                    switch store.section {
+                    case .all, .group:
+                        Button(action: store.showNewCardMenu) {
+                            Image(systemName: "plus")
+                        }
+                        .accessibilityLabel(String(localized: "New Card")).help(String(localized: "New Card"))
+                    default: EmptyView()
+                    }
                     Button {
                         store.refresh()
-                        if store.section == .repositories { store.discoverRepositories() }
+                        switch store.section {
+                        case .all, .group, .repositories: store.discoverRepositories()
+                        default: break
+                        }
                     } label: {
                         Image(systemName: "arrow.clockwise")
                             .opacity(refreshing ? 0 : 1)
-                            .frame(width: 18, height: 18)
                             .overlay { if refreshing { ProgressView().controlSize(.small) } }
                     }
                     .accessibilityLabel(refreshing ? String(localized: "Refreshing") : String(localized: "Refresh"))
@@ -156,25 +166,14 @@ struct ManagerView: View {
     }
 
     @ViewBuilder private var createCardAction: some View {
-        let choices = store.repositoriesForNewCard(in: store.section)
         if store.discovering {
             ProgressView().controlSize(.small)
-        } else if let only = choices.first, choices.count == 1 {
-            Button(String(localized: "New Card"), systemImage: "plus") {
-                Task { store.newCard(in: only, trees: await store.loadTrees(for: only)) }
-            }
-                .buttonStyle(.borderedProminent)
-        } else if choices.isEmpty {
+        } else if store.section == .all && store.repositories.isEmpty {
             Button(String(localized: "Go to Repositories")) { store.section = .repositories }
                 .buttonStyle(.borderedProminent)
         } else {
-            Menu(String(localized: "New Card"), systemImage: "plus") {
-                ForEach(choices) { repository in
-                    Button(repository.name) {
-                        Task { store.newCard(in: repository, trees: await store.loadTrees(for: repository)) }
-                    }
-                }
-            }.menuStyle(.button).buttonStyle(.borderedProminent)
+            Button(String(localized: "New Card"), systemImage: "plus", action: store.showNewCardMenu)
+                .buttonStyle(.borderedProminent)
         }
     }
 
@@ -213,10 +212,13 @@ struct ManagerView: View {
                         }
                     }
                 }
-                .task(id: store.section) {
-                    guard store.query.isEmpty, !store.hasLoadedRepositories else { return }
-                    if case .group = store.section { store.discoverRepositories() }
-                }
+            }
+        }
+        .task(id: store.section) {
+            guard !store.hasLoadedRepositories else { return }
+            switch store.section {
+            case .all, .group: store.discoverRepositories()
+            default: break
             }
         }
         .searchable(text: $store.query, placement: .toolbar, prompt: String(localized: "Search worktrees"))

@@ -17,7 +17,7 @@ struct ConversationList: View {
                 SearchField(query: $query, placeholder: String(localized: "Search chat history"))
                 if panelReload == nil {
                     Button(String(localized: "Refresh"), systemImage: "arrow.clockwise") { reload += 1 }
-                        .labelStyle(.iconOnly).buttonStyle(.plain).disabled(loading).help(
+                        .labelStyle(.iconOnly).buttonStyle(.plain).controlHover().disabled(loading).help(
                             String(localized: "Refresh chat history"))
                 }
             }.padding(.horizontal, PanelLayout.inset)

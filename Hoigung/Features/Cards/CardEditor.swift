@@ -118,6 +118,7 @@ struct CardEditor: View {
                                 .contentShape(Circle())
                         }
                         .buttonStyle(.plain)
+                        .controlHover()
                         .help(String(localized: "Optional. Add links to PRDs, designs, issues, or project trackers so AI can quickly understand your business context."))
                         .popover(isPresented: $showingContextHelp) {
                             Text(String(localized: "Optional. Add links to PRDs, designs, issues, or project trackers so AI can quickly understand your business context."))

@@ -39,7 +39,7 @@ struct RepositoriesView: View {
             .accessibilityLabel(String(localized: "Manage \(repository.name)")).help(
                 String(localized: "Manage \(repository.name)"))
             Button {
-                Task { store.newCard(in: repository, trees: await store.loadTrees(for: repository)) }
+                store.newCard(in: repository)
             } label: {
                 ActionIcon(symbol: "plus")
             }.buttonStyle(.plain).accessibilityLabel(String(localized: "Add a card to \(repository.name)"))

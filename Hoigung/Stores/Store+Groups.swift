@@ -9,9 +9,10 @@ extension Store {
         groupNames(in: active)
     }
 
-    func repositoriesForNewCard(in section: SectionID) -> [Repository] {
-        guard case .group(let name) = section else { return repositories }
-        return repositories.filter { group(for: $0) == name }
+    var newCardRepositories: [Repository] {
+        let available = repositories.filter { failed[$0.root] == nil }
+        guard case .group(let name) = section else { return available }
+        return available.filter { group(for: $0) == name }
     }
 
     func orderedGroups(_ names: Set<String>) -> [String] {
