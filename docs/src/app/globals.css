@@ -17,6 +17,28 @@
 
 [data-docs-region='home-shell'] {
   min-height: calc(100dvh - 8rem);
+  padding-top: 1.5rem;
+}
+
+[data-docs-region='home-hero'] {
+  justify-content: flex-start;
+  gap: 1.5rem;
+  padding-block: 2.25rem 3rem;
+}
+
+[data-docs-region='home-hero'] > div:has(> h1) {
+  gap: 0.875rem;
+}
+
+[data-docs-region='home-hero'] > div:has(> h1) > p {
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+@media (min-width: 640px) {
+  [data-docs-region='home-hero'] > div:has(> h1) > p {
+    font-size: 1.0625rem;
+  }
 }
 
 /* Pure monochrome architectural dark hero (Next.js / Blackwork aesthetic) */
@@ -24,12 +46,20 @@
   position: relative;
   background-image:
     radial-gradient(
-      48rem 26rem at 50% 0%,
-      rgba(255, 255, 255, 0.065),
-      transparent 70%
+      56rem 24rem at 50% 0%,
+      rgba(255, 255, 255, 0.038),
+      transparent 68%
     ),
-    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.045) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.045) 1px,
+      transparent 1px
+    );
   background-size:
     100% 100%,
     64px 64px,
@@ -46,9 +76,9 @@
   inset: 0;
   pointer-events: none;
   background: radial-gradient(
-    52rem 34rem at 50% 24%,
-    transparent 20%,
-    hsl(var(--background)) 82%
+    72rem 30rem at 50% 0%,
+    transparent 24%,
+    hsl(var(--background)) 78%
   );
 }
 
@@ -59,7 +89,7 @@
 
 [data-docs-region='home-hero'] > div:has(> img[alt='Hoigung']) {
   flex-direction: column;
-  gap: 0.875rem;
+  gap: 0.625rem;
 }
 
 [data-docs-region='home-hero'] > div:has(> img[alt='Hoigung']) > [role='none'],
@@ -70,19 +100,22 @@
 }
 
 [data-docs-region='home-hero'] img[alt='Hoigung'] {
-  height: 4.75rem;
-  width: 4.75rem;
-  border-radius: 1.125rem;
+  height: 3.5rem;
+  width: 3.5rem;
+  border-radius: 0.875rem;
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.1),
-    0 16px 40px -10px rgba(0, 0, 0, 0.8);
+    0 12px 32px -10px rgba(0, 0, 0, 0.78);
 }
 
 [data-docs-region='home-hero'] h1 {
   max-width: 24ch;
-  line-height: 1.1;
+  font-size: clamp(2.75rem, 5vw, 4.25rem);
+  line-height: 1.2;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
   white-space: pre-line;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
 }
 
 .dark [data-docs-region='home-hero'] h1 {
@@ -90,4 +123,14 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* Subtle dot-matrix surface for the highlighted center positioning column */
+.hoigung-dot-surface {
+  background-color: color-mix(in oklab, var(--card) 75%, transparent);
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--foreground) 12%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 16px 16px;
 }
