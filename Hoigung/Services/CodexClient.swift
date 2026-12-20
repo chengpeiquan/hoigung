@@ -28,7 +28,10 @@ enum CodexClient {
         try send([
             "id": 1, "method": "initialize",
             "params": [
-                "clientInfo": ["name": "hoigung", "title": "Hoigung", "version": "0.1.0"],
+                "clientInfo": [
+                    "name": "hoigung", "title": "Hoigung",
+                    "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0",
+                ],
                 "capabilities": ["experimentalApi": true],
             ],
         ])
