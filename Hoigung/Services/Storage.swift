@@ -1,7 +1,15 @@
 import Foundation
 
 enum Storage {
-    static let directory = URL.applicationSupportDirectory.appending(path: "Hoigung")
+    static let directory: URL = {
+        if let custom = ProcessInfo.processInfo.environment["HOIGUNG_DATA_DIR"]?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+            !custom.isEmpty
+        {
+            return URL(filePath: custom)
+        }
+        return URL.applicationSupportDirectory.appending(path: "Hoigung")
+    }()
     static let cardsLocation = directory.appending(path: "cards.json")
     static let settingsLocation = directory.appending(path: "settings.json")
 

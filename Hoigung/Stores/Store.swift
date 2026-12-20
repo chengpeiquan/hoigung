@@ -48,6 +48,11 @@ import Observation
     }
 
     @discardableResult func discoverRepositories() -> Task<Void, Never> {
+        if ProcessInfo.processInfo.environment["HOIGUNG_SKIP_CODEX_DISCOVERY"] == "1" {
+            discovered = []
+            hasLoadedRepositories = true
+            return Task {}
+        }
         if let discoveryTask { return discoveryTask }
         discoveryError = nil
         let task = Task {
