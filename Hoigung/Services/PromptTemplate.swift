@@ -6,12 +6,14 @@ enum PromptTemplate {
         let marker: String
         let prefix: String
         let worktreeOnly: String
+        let contextOnly: String
 
         init(bundle: Bundle) {
             template = String(localized: "Continue in worktree {{worktree}}. Context: {{context}}", bundle: bundle)
             marker = String(localized: "Worktree: ", bundle: bundle)
             prefix = String(localized: "Continue in worktree {{worktree}}. Context: ", bundle: bundle)
             worktreeOnly = String(localized: "Work in {{worktree}}.", bundle: bundle)
+            contextOnly = String(localized: "Context: {{context}}", bundle: bundle)
         }
     }
 
@@ -90,10 +92,18 @@ enum PromptTemplate {
         return nil
     }
 
+    static func isDefault(_ template: String) -> Bool {
+        formats.contains { $0.template == template }
+    }
+
     static func opening(_ card: Card, template: String, workspace: String) throws -> String {
-        let target = workspace == card.path ? card.directory : targetPath(card.path, workspace: workspace)
-        if card.validContextLinks.isEmpty, let format = formats.first(where: { $0.template == template }) {
-            return try render(format.worktreeOnly, card, worktree: target)
+        let direct = workspace == card.path
+        let target = direct ? card.directory : targetPath(card.path, workspace: workspace)
+        if let format = formats.first(where: { $0.template == template }) {
+            if card.validContextLinks.isEmpty {
+                return direct ? "" : try render(format.worktreeOnly, card, worktree: target)
+            }
+            if direct { return try render(format.contextOnly, card, worktree: target) }
         }
         return try render(template, card, worktree: target)
     }

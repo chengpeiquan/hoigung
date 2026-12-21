@@ -190,6 +190,10 @@ import Observation
                 case .copyPrompt:
                     let text = try PromptTemplate.opening(card, template: data.template, workspace: workspace)
                     guard !text.isEmpty else {
+                        if workspace == card.path, PromptTemplate.isDefault(data.template) {
+                            issue = String(localized: "No prompt to copy. Add a context link to this card first.")
+                            return
+                        }
                         throw AppError(String(localized: "The prompt is empty. Check the prompt template."))
                     }
                     let pasteboard = NSPasteboard.general

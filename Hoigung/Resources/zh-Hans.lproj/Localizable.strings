@@ -34,6 +34,7 @@
 "Codex could not complete the request. Check your CLI version." = "Codex 查询失败，请检查 CLI 版本。";
 "Continue in worktree {{worktree}}. Context: {{context}}" = "继续在 {{worktree}} 这个 worktree，上下文：{{context}}";
 "Continue in worktree {{worktree}}. Context: " = "继续在 {{worktree}} 这个 worktree，上下文：";
+"Context: {{context}}" = "上下文：{{context}}";
 "Copy" = "复制";
 "Could not create a chat link." = "无法生成对话链接。";
 "Could not open the Codex chat." = "无法打开 Codex 对话。";
@@ -109,6 +110,7 @@
 "Open in Codex" = "在 Codex 中打开";
 "Prompt Copied" = "已复制开场白";
 "The prompt is empty. Check the prompt template." = "开场白为空，请检查开场白模板。";
+"No prompt to copy. Add a context link to this card first." = "暂无可复制的开场白，请先为这张卡片添加上下文链接。";
 "Open a new Codex draft without sending it" = "在 Codex 新建对话，只预填开场白";
 "Open at Login" = "登录时启动";
 "Open directly in the worktree" = "直接在工作树目录打开";

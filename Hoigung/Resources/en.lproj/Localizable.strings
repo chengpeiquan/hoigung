@@ -34,6 +34,7 @@
 "Codex could not complete the request. Check your CLI version." = "Codex could not complete the request. Check your CLI version.";
 "Continue in worktree {{worktree}}. Context: {{context}}" = "Continue in worktree {{worktree}}. Context: {{context}}";
 "Continue in worktree {{worktree}}. Context: " = "Continue in worktree {{worktree}}. Context: ";
+"Context: {{context}}" = "Context: {{context}}";
 "Copy" = "Copy";
 "Could not create a chat link." = "Could not create a chat link.";
 "Could not open the Codex chat." = "Could not open the Codex chat.";
@@ -109,6 +110,7 @@
 "Open in Codex" = "Open in Codex";
 "Prompt Copied" = "Prompt Copied";
 "The prompt is empty. Check the prompt template." = "The prompt is empty. Check the prompt template.";
+"No prompt to copy. Add a context link to this card first." = "No prompt to copy. Add a context link to this card first.";
 "Open a new Codex draft without sending it" = "Open a new Codex draft without sending it";
 "Open at Login" = "Open at Login";
 "Open directly in the worktree" = "Open directly in the worktree";
