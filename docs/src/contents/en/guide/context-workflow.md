@@ -28,6 +28,14 @@ Keep the hub lightweight so both humans and AI can scan it quickly:
 - **Environment & build**: Staging URL, test accounts (role description only—never plaintext passwords), and known constraints.
 - **Execution log**: Short entries for what was implemented, what passed verification, and what still needs testing.
 
+## One task across multiple repositories
+
+When a single feature spans multiple repositories in the same group (such as frontend and backend repos) and shares the same PRD, design, or project tracker links:
+
+1. Create the first card and fill in its context links.
+2. Open the card menu and click **Duplicate as New Card…**—Hoigung copies the task name and context links, and defaults to the next repository in the same group.
+3. Pick the target worktree and save. The duplicated card is inserted right after the original, and repository labels make each card easy to tell apart in both the main window and menu bar.
+
 ## Role-based handoffs
 
 When multiple roles share the same project hub link:

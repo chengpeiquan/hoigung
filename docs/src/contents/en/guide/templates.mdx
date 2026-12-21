@@ -26,6 +26,7 @@ Edit the template below, click variable buttons to insert at the cursor, or swit
 ## Behavior
 
 - **How `{{context}}` formats**: A single link renders inline (`https://...` or `Label: https://...`); two or more links automatically expand into a clean multi-line Markdown list.
-- **No context links**: With the default template, cards without links use the shorter `Work in {{worktree}}.` wording automatically.
+- **Main workspace or direct worktree mode**: With the default template, when Codex opens directly in the target directory, prompts simplify to `Context: {{context}}` if context links exist—or open a blank draft when no links are set.
+- **Linked worktrees without links**: When opening a linked worktree from its main repository with the default template and no context links, Hoigung switches to the shorter `Work in {{worktree}}.` wording automatically (custom templates are rendered as written).
 - **Empty template**: Clearing the template opens a blank Codex draft in the target workspace.
 - **Limits**: Wrap variables in double braces `{{...}}` and keep templates within 2,000 characters. Click **Save Template** in the app to apply changes.
