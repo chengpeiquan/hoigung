@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.3.0
+
+### Features
+
+- Working on the same task across repositories? Choose **Duplicate as New Card…** from a card’s `…` menu to reuse its task name and context links. Hoigung suggests the next available repository in the same group and inserts the copy after the original. You can edit each card independently. Pinned cards still appear first.
+- Switch repositories while creating or duplicating a card. Repositories in the same group appear first, and switching keeps your task name and links.
+- Cards now show repository names in the main window and menu bar. The main window also shows the directory name for linked worktrees. Hover over the repository label to see the full path.
+
+### Improvements and fixes
+
+- When Codex opens directly in the target directory, the default prompt includes only context links. Without links, Codex opens a blank draft and **Copy Prompt** tells you how to add context. Custom templates are unchanged.
+- The entire Back button in the menu bar’s chat history is now clickable.
+- The New Card menu now opens next to `+`. `⌘N` is active only in All Worktrees and group views.
+
+---
+
+### 新增功能
+
+- 同一需求涉及多个仓库时，可从卡片的 `…` 菜单选择「复制为新卡片…」，复用任务名称和上下文链接。默认优先选中同分组的下一个可用仓库，保存后新卡片紧跟原卡片，两张卡片可独立编辑。置顶卡片仍排在最前面。
+- 新增或复制卡片时可直接切换仓库。同分组仓库优先显示，切换后保留已填写的任务名称和上下文链接。
+- 主窗口和菜单栏的卡片都显示仓库名，方便区分同名任务。主窗口还会显示独立工作树的目录名，悬停在仓库名上可查看完整路径。
+
+### 优化与修复
+
+- Codex 直接打开目标目录时，默认开场白只保留上下文链接。未添加链接时，Codex 会打开空白草稿，点击「复制开场白」会提示先添加链接。自定义模板保持不变。
+- 修复了菜单栏历史对话页中点击返回按钮边缘无响应的问题。
+- 新增卡片菜单现在紧邻 `+` 按钮弹出，`⌘N` 仅在「全部工作树」和分组页面生效。
+
 ## v0.2.0
 
 ### Features

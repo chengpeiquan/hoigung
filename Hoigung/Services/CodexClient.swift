@@ -30,7 +30,7 @@ enum CodexClient {
             "params": [
                 "clientInfo": [
                     "name": "hoigung", "title": "Hoigung",
-                    "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.2.0",
+                    "version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.3.0",
                 ],
                 "capabilities": ["experimentalApi": true],
             ],
