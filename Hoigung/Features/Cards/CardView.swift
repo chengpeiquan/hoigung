@@ -112,6 +112,17 @@ struct CardView: View {
         String(format: String(localized: "Open in %@"), store.editor(for: card)?.name ?? String(localized: "Editor"))
     }
 
+    private var repository: Repository? {
+        guard let root = store.repositoryRoot(for: card) else { return nil }
+        return store.repositories.first { $0.root == root }
+            ?? Repository(root: root, name: URL(filePath: root).lastPathComponent)
+    }
+
+    private var worktreeTitle: String {
+        guard let repository else { return card.directory }
+        return card.path == repository.root ? repository.name : "\(repository.name) / \(card.directory)"
+    }
+
     var body: some View {
         let problem = store.unavailable(card)
         Button {
@@ -158,10 +169,21 @@ struct CardView: View {
                     .background(Color.primary.opacity(0.09), in: Capsule())
                 flags
             }
-            HStack(spacing: 5) {
-                branch
+            HStack(spacing: 4) {
+                if let repositoryName = repository?.name {
+                    Text(repositoryName)
+                        .font(.callout).foregroundStyle(.secondary)
+                        .lineLimit(1).truncationMode(.middle)
+                        .frame(maxWidth: 84, alignment: .leading).fixedSize()
+                        .help(repositoryName)
+                    Text("·").foregroundStyle(.tertiary)
+                }
+                Text(card.branch)
+                    .font(.system(.callout, design: .monospaced)).foregroundStyle(.secondary)
+                    .lineLimit(1).truncationMode(.middle)
                 if let problem {
-                    Text(problem).font(.caption).foregroundStyle(.orange).fixedSize()
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        .accessibilityLabel(problem).help(problem)
                 }
             }
         }
@@ -174,7 +196,9 @@ struct CardView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(card.name).font(.system(size: 16, weight: .semibold)).lineLimit(1)
                 branch
-                Text(card.path).font(.caption).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.head)
+                Label(worktreeTitle, systemImage: "folder")
+                    .font(.caption).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.middle)
+                    .help(card.path)
             }
             HStack(spacing: 6) {
                 Text(groupName)
