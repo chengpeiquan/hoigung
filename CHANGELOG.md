@@ -12,6 +12,7 @@
 
 - When Codex opens directly in the target directory, the default prompt includes only context links. Without links, Codex opens a blank draft and **Copy Prompt** tells you how to add context. Custom templates are unchanged.
 - The entire Back button in the menu bar’s chat history is now clickable.
+- Build 4 fixes dark patches outside the rounded corners of the menu bar panel. If you installed Build 3, download and reinstall v0.3.0 to get the fix.
 - The New Card menu now opens next to `+`. `⌘N` is active only in All Worktrees and group views.
 
 ---
@@ -26,6 +27,7 @@
 
 - Codex 直接打开目标目录时，默认开场白只保留上下文链接。未添加链接时，Codex 会打开空白草稿，点击「复制开场白」会提示先添加链接。自定义模板保持不变。
 - 修复了菜单栏历史对话页中点击返回按钮边缘无响应的问题。
+- Build 4 修复了菜单栏面板四个圆角外侧出现方形暗影的问题。已安装 Build 3 的用户可重新下载并覆盖安装 v0.3.0。
 - 新增卡片菜单现在紧邻 `+` 按钮弹出，`⌘N` 仅在「全部工作树」和分组页面生效。
 
 ## v0.2.0

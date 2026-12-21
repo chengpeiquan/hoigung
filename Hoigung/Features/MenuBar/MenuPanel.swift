@@ -39,6 +39,10 @@ import SwiftUI
         hosting.frame = backdrop.bounds
         hosting.autoresizingMask = [.width, .height]
         backdrop.contentView = hosting
+        backdrop.wantsLayer = true
+        backdrop.layer?.cornerRadius = backdrop.cornerRadius
+        backdrop.layer?.cornerCurve = .continuous
+        backdrop.layer?.masksToBounds = true
         contentView = backdrop
         setFrame(frame, display: true)
         button.highlight(true)
