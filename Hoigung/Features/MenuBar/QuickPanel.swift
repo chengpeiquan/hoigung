@@ -17,9 +17,15 @@ struct QuickPanel: View {
         VStack(spacing: PanelLayout.gap) {
             HStack(spacing: PanelLayout.gap) {
                 if let selected {
-                    Button(String(localized: "Back"), systemImage: "chevron.left") { self.selected = nil }
-                        .labelStyle(.iconOnly).buttonStyle(.plain).frame(width: 24, height: 24).controlHover().help(
-                            String(localized: "Back to worktrees"))
+                    Button {
+                        self.selected = nil
+                        history = false
+                        historyLoading = false
+                    } label: {
+                        ActionIcon(symbol: "chevron.left", tone: .primary)
+                            .contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityLabel(String(localized: "Back"))
+                        .help(String(localized: "Back to worktrees"))
                     Text(selected.name).font(.headline).lineLimit(1)
                 } else {
                     Picker(String(localized: "View"), selection: $history) {
