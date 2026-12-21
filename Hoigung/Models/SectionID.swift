@@ -3,6 +3,14 @@ import Foundation
 enum SectionID: Hashable {
     case all, favorites, recent, archived, repositories, template, settings
     case group(String)
+
+    var supportsNewCardMenu: Bool {
+        switch self {
+        case .all, .group: true
+        default: false
+        }
+    }
+
     var title: String {
         switch self {
         case .all: String(localized: "All Worktrees")

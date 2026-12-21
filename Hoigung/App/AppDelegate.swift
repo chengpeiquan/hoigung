@@ -2,7 +2,7 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-@MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+@MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
     private let store = Store()
     private let panel = MenuPanel()
     private var status: NSStatusItem!
@@ -119,9 +119,17 @@ import SwiftUI
 
     @objc private func preferences() { showWindow(.settings) }
 
+    private var canShowNewCardMenu: Bool {
+        store.section.supportsNewCardMenu && !waitingForRepositories && manager != nil
+            && manager?.attachedSheet == nil && store.editing == nil && NSApp.modalWindow == nil
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        menuItem.action != #selector(showNewCardMenu) || canShowNewCardMenu
+    }
+
     @objc private func showNewCardMenu() {
-        guard !waitingForRepositories, let manager, manager.attachedSheet == nil,
-            store.editing == nil, NSApp.modalWindow == nil else { return }
+        guard canShowNewCardMenu, let manager else { return }
         if !manager.isKeyWindow { showWindow() }
         if !store.hasLoadedRepositories || store.discovering {
             let section = store.section
@@ -162,8 +170,17 @@ import SwiftUI
                 keyEquivalent: ""
             ).target = self
         }
-        let toolbar = NSPoint(x: manager.frame.maxX - menu.size.width - 12, y: manager.contentLayoutRect.maxY + manager.frame.minY)
-        menu.popUp(positioning: nil, at: NSApp.currentEvent?.type == .leftMouseUp ? NSEvent.mouseLocation : toolbar, in: nil)
+        let layout = manager.contentLayoutRect
+        let position: NSPoint
+        if let event = NSApp.currentEvent, event.type == .leftMouseUp, event.window === manager,
+            layout.contains(event.locationInWindow) {
+            position = event.locationInWindow
+        } else if let anchor = store.newCardMenuAnchor, anchor.window === manager, !anchor.isHiddenOrHasHiddenAncestor {
+            position = NSPoint(x: anchor.convert(anchor.bounds, to: nil).minX, y: layout.maxY)
+        } else {
+            position = NSPoint(x: layout.maxX - menu.size.width - 12, y: layout.maxY)
+        }
+        menu.popUp(positioning: nil, at: manager.convertPoint(toScreen: position), in: nil)
     }
 
     @objc private func selectRepository(_ item: NSMenuItem) {

@@ -23,6 +23,7 @@ import Observation
     var query = ""
     var showManager: (SectionID, Card?) -> Void = { _, _ in }
     var showNewCardMenu: () -> Void = {}
+    @ObservationIgnored weak var newCardMenuAnchor: NSView?
     var closePanel: () -> Void = {}
     var registerShortcut: (String) -> Bool = { _ in false }
     init() {

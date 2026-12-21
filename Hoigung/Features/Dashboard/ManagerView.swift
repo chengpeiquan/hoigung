@@ -1,5 +1,15 @@
 import SwiftUI
 
+private struct NewCardMenuAnchor: NSViewRepresentable {
+    let store: Store
+
+    func makeNSView(context: Context) -> NSView { NSView() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        store.newCardMenuAnchor = view
+    }
+}
+
 struct ManagerView: View {
     private struct GroupTarget: Identifiable {
         let id: String
@@ -106,13 +116,12 @@ struct ManagerView: View {
             .navigationTitle(store.section.title)
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
-                    switch store.section {
-                    case .all, .group:
+                    if store.section.supportsNewCardMenu {
                         Button(action: store.showNewCardMenu) {
                             Image(systemName: "plus")
                         }
+                        .background { NewCardMenuAnchor(store: store).allowsHitTesting(false) }
                         .accessibilityLabel(String(localized: "New Card")).help(String(localized: "New Card"))
-                    default: EmptyView()
                     }
                     Button {
                         store.refresh()
@@ -205,21 +214,15 @@ struct ManagerView: View {
                 } actions: {
                     if !store.query.isEmpty {
                         Button(String(localized: "Clear Search")) { store.query = "" }
-                    } else {
-                        switch store.section {
-                        case .all, .group: createCardAction
-                        default: EmptyView()
-                        }
+                    } else if store.section.supportsNewCardMenu {
+                        createCardAction
                     }
                 }
             }
         }
         .task(id: store.section) {
-            guard !store.hasLoadedRepositories else { return }
-            switch store.section {
-            case .all, .group: store.discoverRepositories()
-            default: break
-            }
+            guard store.section.supportsNewCardMenu, !store.hasLoadedRepositories else { return }
+            store.discoverRepositories()
         }
         .searchable(text: $store.query, placement: .toolbar, prompt: String(localized: "Search worktrees"))
     }
