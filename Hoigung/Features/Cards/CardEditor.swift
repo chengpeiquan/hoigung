@@ -2,14 +2,14 @@ import SwiftUI
 
 struct CardEditor: View {
     let store: Store
+    private let afterCardID: String?
     @State var card: Card
     @Environment(\.dismiss) private var dismiss
     @State private var deleting = false
     @State private var checking = false
     @State private var error = ""
-    @State private var choices: [Worktree]
+    @State private var choices: [Worktree] = []
     @State private var loading = false
-    @State private var hasLoadedChoices: Bool
     @State private var suggested = ""
     @State private var contextLinkRows: [ContextLink]
     @State private var showingContextHelp = false
@@ -25,45 +25,46 @@ struct CardEditor: View {
             && link.url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    init(store: Store, card: Card) {
+    init(store: Store, session: CardEditSession) {
         self.store = store
+        afterCardID = session.afterCardID
+        let card = session.card
         _card = State(initialValue: card)
-        let cached = card.repositoryRoot.flatMap { store.repositoryTrees[$0] }
-        _choices = State(initialValue: cached ?? [])
-        _hasLoadedChoices = State(initialValue: cached != nil)
         _contextLinkRows = State(initialValue: card.contextLinks.isEmpty ? [ContextLink()] : card.contextLinks)
     }
 
+    private func choose(_ repository: Repository) {
+        guard repository.root != card.repositoryRoot else { return }
+        card.repositoryRoot = repository.root
+        card.group = store.group(for: repository) ?? ""
+        card.path = ""
+        card.branch = ""
+        choices = []
+        error = ""
+    }
+
     private func choose(_ tree: Worktree) {
-        if !existing && (card.name.isEmpty || card.name == suggested) { card.name = tree.suggestedName }
-        suggested = tree.suggestedName
+        if !existing && (card.name.isEmpty || card.name == suggested) {
+            suggested = tree.suggestedName
+            card.name = suggested
+        }
         card.path = tree.path
         card.branch = tree.branch
         error = ""
     }
 
     private func loadTrees() async {
-        if hasLoadedChoices {
-            if choices.isEmpty {
-                error = String(localized: "This repository has no available worktrees.")
-            } else if !existing, choices.count == 1, let only = choices.first {
-                choose(only)
-            } else if existing && selected == nil {
-                error = String(localized: "The worktree or branch has changed. Select it again.")
-            }
-            return
-        }
-        choices = []
-        loading = true
-        defer { loading = false }
+        error = ""
         guard let repository else {
+            loading = false
             error = String(localized: "Repository not found. Check its path in Repositories.")
             return
         }
+        loading = true
         let available = await store.loadTrees(for: repository)
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, self.repository?.root == repository.root else { return }
+        loading = false
         choices = available
-        hasLoadedChoices = true
         if available.isEmpty {
             error = String(localized: "This repository has no available worktrees.")
         } else if !existing, available.count == 1, let only = available.first {
@@ -73,13 +74,35 @@ struct CardEditor: View {
         }
     }
 
+    @ViewBuilder private var repositoryField: some View {
+        let available = existing ? [] : store.cardRepositories(prioritizing: card.group)
+        let current = available.first { $0.root == card.repositoryRoot }
+        if available.count > 1 || (current == nil && !available.isEmpty) {
+            Picker(
+                String(localized: "Repository"),
+                selection: Binding(
+                    get: { current?.root ?? "" },
+                    set: { root in
+                        if let target = available.first(where: { $0.root == root }) { choose(target) }
+                    })
+            ) {
+                if current == nil { Text(String(localized: "Unavailable")).tag("").disabled(true) }
+                ForEach(available) { repo in Text(repo.name).tag(repo.root) }
+            }
+            .labelsHidden().frame(maxWidth: .infinity, alignment: .leading)
+            .help(current?.root ?? "")
+        } else {
+            Text(repository?.name ?? String(localized: "Not linked")).fontWeight(.medium).lineLimit(1).help(
+                repository?.root ?? "")
+        }
+    }
+
     var body: some View {
         FormSheet(title: existing ? String(localized: "Edit Card") : String(localized: "New Card"), width: 490) {
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 15) {
                 GridRow {
                     Text(String(localized: "Repository"))
-                    Text(repository?.name ?? String(localized: "Not linked")).fontWeight(.medium).lineLimit(1).help(
-                        repository?.root ?? "")
+                    repositoryField
                 }
                 GridRow {
                     Text(String(localized: "Worktree"))
@@ -223,7 +246,7 @@ struct CardEditor: View {
                         throw AppError(String(localized: "The worktree has changed. Select it again."))
                     }
                 }.value
-                if store.saveCard(value, in: repository) {
+                if store.saveCard(value, in: repository, after: afterCardID) {
                     store.query = ""
                     if store.section == .repositories { store.section = value.group.isEmpty ? .all : .group(value.group) }
                     dismiss()

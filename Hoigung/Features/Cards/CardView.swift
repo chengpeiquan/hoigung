@@ -19,6 +19,21 @@ struct CardView: View {
         store.perform(action, on: card) { copyID = UUID() }
     }
 
+    private func openEditor(_ draft: Card, after sourceID: String? = nil) {
+        let session = CardEditSession(card: draft, afterCardID: sourceID)
+        if compact { store.showManager(store.section, session) } else { store.editing = session }
+    }
+
+    private func duplicate() {
+        Task {
+            if !store.hasLoadedRepositories || store.discovering {
+                await store.discoverRepositories().value
+            }
+            guard store.editing == nil, store.deletingCard == nil else { return }
+            openEditor(store.duplicateDraft(for: card), after: card.id)
+        }
+    }
+
     @ViewBuilder private var actions: some View {
         if card.archived != true {
             Group {
@@ -77,9 +92,9 @@ struct CardView: View {
         }
         Button(editorTitle, systemImage: "chevron.left.forwardslash.chevron.right") { store.openInEditor(card) }
         Divider()
-        Button(String(localized: "Edit Card…"), systemImage: "pencil") {
-            if compact { store.showManager(store.section, card) } else { store.editing = card }
-        }
+        Button(String(localized: "Edit Card…"), systemImage: "pencil") { openEditor(card) }
+        Button(String(localized: "Duplicate as New Card…"), systemImage: "plus.square.on.square", action: duplicate)
+            .disabled(store.editing != nil || store.deletingCard != nil)
         Button(
             card.archived == true ? String(localized: "Restore Card") : String(localized: "Archive Card"),
             systemImage: "archivebox"

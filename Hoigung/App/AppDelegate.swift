@@ -36,7 +36,7 @@ import SwiftUI
             button.action = #selector(togglePanel)
         }
         store.closePanel = { [weak self] in self?.panel.dismiss() }
-        store.showManager = { [weak self] section, card in self?.showWindow(section, card: card) }
+        store.showManager = { [weak self] section, session in self?.showWindow(section, session: session) }
         store.showNewCardMenu = { [weak self] in self?.showNewCardMenu() }
         store.registerShortcut = { [weak self] value in self?.setShortcut(value) ?? false }
         installMenu()
@@ -76,7 +76,7 @@ import SwiftUI
         store.refresh()
     }
 
-    func showWindow(_ section: SectionID? = nil, card: Card? = nil) {
+    func showWindow(_ section: SectionID? = nil, session: CardEditSession? = nil) {
         panel.dismiss()
         let switchingToRegular = NSApp.activationPolicy() != .regular
         if switchingToRegular { NSApp.setActivationPolicy(.regular) }
@@ -114,7 +114,7 @@ import SwiftUI
             NSApp.activate()
         }
         store.refresh()
-        if let card, store.editing == nil { store.editing = card }
+        if let session, store.editing == nil { store.editing = session }
     }
 
     @objc private func preferences() { showWindow(.settings) }

@@ -17,11 +17,11 @@ import Observation
     private(set) var safeToSave = true
     private(set) var editors: [EditorService.Reference] = []
     var issue: String?
-    var editing: Card?
+    var editing: CardEditSession?
     var deletingCard: Card?
     var section = SectionID.all
     var query = ""
-    var showManager: (SectionID, Card?) -> Void = { _, _ in }
+    var showManager: (SectionID, CardEditSession?) -> Void = { _, _ in }
     var showNewCardMenu: () -> Void = {}
     @ObservationIgnored weak var newCardMenuAnchor: NSView?
     var closePanel: () -> Void = {}

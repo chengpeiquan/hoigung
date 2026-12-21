@@ -1,5 +1,11 @@
 import Foundation
 
+struct CardEditSession: Identifiable {
+    let card: Card
+    var afterCardID: String?
+    var id: String { card.id }
+}
+
 extension Store {
     func deleteCard(_ card: Card) -> Bool {
         modify { $0.cards.removeAll { $0.id == card.id } }
@@ -8,15 +14,46 @@ extension Store {
     func newCard(in repository: Repository) {
         guard editing == nil else { return }
         let name = group(for: repository) ?? ""
-        editing = Card(group: name, repositoryRoot: repository.root)
+        editing = CardEditSession(card: Card(group: name, repositoryRoot: repository.root))
     }
 
-    func saveCard(_ card: Card, in repository: Repository) -> Bool {
+    func cardRepositories(prioritizing name: String) -> [Repository] {
+        var preferred: [Repository] = []
+        var others: [Repository] = []
+        for repository in repositories where failed[repository.root] == nil {
+            if (group(for: repository) ?? "") == name {
+                preferred.append(repository)
+            } else {
+                others.append(repository)
+            }
+        }
+        return preferred + others
+    }
+
+    func duplicateDraft(for card: Card) -> Card {
+        let root = repositoryRoot(for: card)
+        let all = repositories
+        let source = all.first { $0.root == root }
+        let peers = all.filter { !card.group.isEmpty && group(for: $0) == card.group }
+        let start = peers.firstIndex { $0.root == root }.map { $0 + 1 } ?? 0
+        let next = (peers.dropFirst(start) + peers.prefix(start)).first {
+            $0.root != root && failed[$0.root] == nil
+        }
+        let target = next ?? source
+        return Card(
+            name: card.name, group: target.flatMap { group(for: $0) } ?? "",
+            contextLinks: card.contextLinks.map { ContextLink(label: $0.label, url: $0.url) },
+            repositoryRoot: target?.root ?? root)
+    }
+
+    func saveCard(_ card: Card, in repository: Repository, after sourceID: String? = nil) -> Bool {
         guard card.repositoryRoot == repository.root else { return false }
         let saved = modify { next in
             if !next.repositories.contains(repository.root) { next.repositories.append(repository.root) }
             if let index = next.cards.firstIndex(where: { $0.id == card.id }) {
                 next.cards[index] = card
+            } else if let sourceID, let sourceIndex = next.cards.firstIndex(where: { $0.id == sourceID }) {
+                next.cards.insert(card, at: sourceIndex + 1)
             } else {
                 next.cards.append(card)
             }

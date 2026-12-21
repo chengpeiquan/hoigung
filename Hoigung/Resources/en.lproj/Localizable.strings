@@ -49,6 +49,7 @@
 "Delete group “%@”?" = "Delete group “%@”?";
 "All repositories and cards in this group will become ungrouped. Archived cards will stay archived. Nothing else will be deleted." = "All repositories and cards in this group will become ungrouped. Archived cards will stay archived. Nothing else will be deleted.";
 "Done" = "Done";
+"Duplicate as New Card…" = "Duplicate as New Card…";
 "Edit Card" = "Edit Card";
 "Edit Card…" = "Edit Card…";
 "Edit" = "Edit";

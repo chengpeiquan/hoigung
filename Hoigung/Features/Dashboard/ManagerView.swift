@@ -150,7 +150,7 @@ struct ManagerView: View {
             RenameGroupSheet(store: store, original: target.id)
         }
         .sheet(item: $deletingGroup) { target in DeleteGroupSheet(store: store, name: target.id) }
-        .sheet(item: $store.editing) { card in CardEditor(store: store, card: card) }
+        .sheet(item: $store.editing) { session in CardEditor(store: store, session: session) }
         .sheet(item: $store.deletingCard) { card in DeleteCardSheet(store: store, card: card) }
         .sheet(item: $history) { card in
             VStack(spacing: 14) {

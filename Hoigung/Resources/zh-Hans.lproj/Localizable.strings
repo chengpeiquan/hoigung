@@ -49,6 +49,7 @@
 "Delete group “%@”?" = "删除分组“%@”？";
 "All repositories and cards in this group will become ungrouped. Archived cards will stay archived. Nothing else will be deleted." = "该分组下的所有仓库和卡片都会保留并移至“未分组”。已归档的卡片仍保留在“已归档”中。";
 "Done" = "完成";
+"Duplicate as New Card…" = "复制为新卡片…";
 "Edit Card" = "编辑卡片";
 "Edit Card…" = "编辑卡片…";
 "Edit" = "编辑";
