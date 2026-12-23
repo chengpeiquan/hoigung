@@ -63,27 +63,46 @@ enum EditorService {
         return installed.first { $0.bundleIdentifier == preferred }
     }
 
-    static func open(path: String, with editor: Reference) throws {
-        guard FileManager.default.fileExists(atPath: path) else {
+    static func open(path: String, with editor: Reference, host: RemoteHost? = nil) throws {
+        guard host != nil || FileManager.default.fileExists(atPath: path) else {
             throw AppError(String(format: String(localized: "Could not open the worktree in %@."), editor.name))
         }
         guard FileManager.default.fileExists(atPath: editor.path) else {
             throw AppError(String(localized: "The selected editor is not installed."))
         }
-        let task = Process()
-        task.executableURL = URL(filePath: "/usr/bin/open")
-        task.arguments = command(path: path, editor: editor)
-        task.standardInput = FileHandle.nullDevice
-        task.standardOutput = FileHandle.nullDevice
-        task.standardError = FileHandle.nullDevice
-        try task.run()
+        let launch = try command(path: path, editor: editor, host: host)
+        guard FileManager.default.isExecutableFile(atPath: launch.tool) else {
+            throw AppError(String(localized: "The selected editor is not installed."))
+        }
+        let (task, output) = try ProcessRunner.run(launch.tool, launch.arguments)
+        _ = try output.readToEnd()
         task.waitUntilExit()
         guard task.terminationStatus == 0 else {
             throw AppError(String(format: String(localized: "Could not open the worktree in %@."), editor.name))
         }
     }
 
-    static func command(path: String, editor: Reference) -> [String] {
-        ["-a", editor.path, path]
+    static func command(path: String, editor: Reference, host: RemoteHost?) throws -> (tool: String, arguments: [String]) {
+        guard let host else { return ("/usr/bin/open", ["-a", editor.path, path]) }
+        try host.validate()
+        guard path.hasPrefix("/"), !path.contains(where: \.isNewline) else {
+            throw AppError(String(localized: "The remote repository path is invalid."))
+        }
+        let binary: String
+        switch editor.bundleIdentifier {
+        case "com.microsoft.VSCode", "com.microsoft.VSCodeInsiders": binary = "code"
+        case "com.todesktop.230313mzl4w4u92": binary = "cursor"
+        default: throw AppError(String(localized: "Choose Cursor or VS Code for SSH repositories."))
+        }
+        if let port = host.port {
+            let (task, output) = try ProcessRunner.run("/usr/bin/ssh", ["-G", "--", host.destination])
+            let config = try output.readToEnd() ?? Data()
+            task.waitUntilExit()
+            guard task.terminationStatus == 0,
+                String(decoding: config, as: UTF8.self).split(separator: "\n").contains("port \(port)")
+            else { throw AppError(String(localized: "Match the SSH port in ~/.ssh/config with the port in Codex.")) }
+        }
+        let cli = URL(filePath: editor.path).appending(path: "Contents/Resources/app/bin/\(binary)")
+        return (cli.path, ["--remote", "ssh-remote+\(host.destination)", path])
     }
 }

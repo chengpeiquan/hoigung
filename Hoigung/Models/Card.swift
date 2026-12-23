@@ -27,18 +27,22 @@ struct Card: Codable, Identifiable, Hashable {
     var archived: Bool?
     var lastOpened: Date?
     var repositoryRoot: String?
+    var hostId: String?
 
     private enum CodingKeys: String, CodingKey {
         case id, name, path, branch, contextLinks, favorite, pinnedAt, archived, lastOpened
         case group = "category"
         case repositoryRoot = "projectRoot"
+        case hostId = "hostID"
     }
 
     var directory: String { URL(filePath: path).lastPathComponent }
+    var isRemote: Bool { hostId != nil }
+    var location: WorkspaceLocation { WorkspaceLocation(hostId: hostId, path: path) }
     var validContextLinks: [ContextLink] { contextLinks.filter { $0.validURL != nil } }
 
-    func matches(_ query: String) -> Bool {
-        let haystack = [name, group, path, branch].joined(separator: " ")
+    func matches(_ query: String, hostName: String? = nil) -> Bool {
+        let haystack = [name, group, path, branch, hostName ?? ""].joined(separator: " ")
         return query.split(whereSeparator: \.isWhitespace).allSatisfy { haystack.localizedStandardContains(String($0)) }
     }
 }

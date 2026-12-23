@@ -4,7 +4,8 @@ struct Worktree: Identifiable, Hashable, Sendable {
     let path: String
     let branch: String
     let repository: String
-    var id: String { path }
+    var hostId: String?
+    var id: WorkspaceLocation { WorkspaceLocation(hostId: hostId, path: path) }
     var suggestedName: String {
         let parts = branch.split(separator: "/")
         let name = parts.count > 1 ? parts.dropFirst().joined(separator: " / ") : branch

@@ -1,6 +1,28 @@
 import Foundation
 
 enum GitService {
+    static func trees(in repository: Repository) throws -> [Worktree] {
+        if let host = repository.host { return try SSHService.trees(host, in: repository.root) }
+        return try trees(in: repository.root)
+    }
+
+    static func validate(_ card: Card, tree: Worktree, host: RemoteHost?) throws {
+        guard card.hostId == host?.id, card.location == tree.id, card.branch == tree.branch,
+            card.repositoryRoot == nil || card.repositoryRoot == tree.repository
+        else { throw AppError(String(localized: "The worktree has changed. Select it again.")) }
+        let current: [Worktree]
+        if let host {
+            try SSHService.check(card, on: host)
+            current = try SSHService.trees(host, in: tree.repository)
+        } else {
+            try check(card)
+            current = try trees(in: tree.repository)
+        }
+        guard current.contains(tree) else {
+            throw AppError(String(localized: "This worktree now belongs to a different repository. Refresh the list."))
+        }
+    }
+
     static func git(_ directory: String, _ arguments: [String]) throws -> String {
         let (task, output) = try ProcessRunner.run("/usr/bin/git", ["-C", directory] + arguments)
         let data = try output.readToEnd() ?? Data()
@@ -12,7 +34,11 @@ enum GitService {
     }
 
     static func trees(in root: String) throws -> [Worktree] {
-        let records = try git(root, ["worktree", "list", "--porcelain", "-z"]).components(separatedBy: "\0\0")
+        try parseTrees(git(root, ["worktree", "list", "--porcelain", "-z"]), repository: root)
+    }
+
+    static func parseTrees(_ listing: String, repository: String, hostId: String? = nil) -> [Worktree] {
+        let records = listing.components(separatedBy: "\0\0")
         return records.compactMap { record in
             let fields = record.components(separatedBy: "\0")
             let prefix = "branch refs/heads/"
@@ -21,7 +47,7 @@ enum GitService {
                 !fields.contains(where: { $0.hasPrefix("prunable") })
             else { return nil }
             return Worktree(
-                path: String(first.dropFirst(9)), branch: String(reference.dropFirst(prefix.count)), repository: root)
+                path: String(first.dropFirst(9)), branch: String(reference.dropFirst(prefix.count)), repository: repository, hostId: hostId)
         }
     }
 
