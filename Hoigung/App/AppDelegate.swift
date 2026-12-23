@@ -153,9 +153,9 @@ import SwiftUI
             return
         }
         let menu = NSMenu()
-        let names = Dictionary(grouping: choices, by: \.name)
+        let names = Dictionary(grouping: choices, by: \.displayName)
         for repository in choices {
-            let title = names[repository.name]?.count == 1 ? repository.name : repository.root
+            let title = names[repository.displayName]?.count == 1 ? repository.displayName : "\(repository.displayName) · \(repository.root)"
             let item = menu.addItem(withTitle: title, action: #selector(selectRepository(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = repository

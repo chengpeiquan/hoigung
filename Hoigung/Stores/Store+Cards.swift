@@ -14,13 +14,13 @@ extension Store {
     func newCard(in repository: Repository) {
         guard editing == nil else { return }
         let name = group(for: repository) ?? ""
-        editing = CardEditSession(card: Card(group: name, repositoryRoot: repository.root))
+        editing = CardEditSession(card: Card(group: name, repositoryRoot: repository.root, hostId: repository.host?.id))
     }
 
     func cardRepositories(prioritizing name: String) -> [Repository] {
         var preferred: [Repository] = []
         var others: [Repository] = []
-        for repository in repositories where failed[repository.root] == nil {
+        for repository in repositories where failed[repository.id] == nil {
             if (group(for: repository) ?? "") == name {
                 preferred.append(repository)
             } else {
@@ -31,25 +31,25 @@ extension Store {
     }
 
     func duplicateDraft(for card: Card) -> Card {
-        let root = repositoryRoot(for: card)
+        let root = repositoryID(for: card)
         let all = repositories
-        let source = all.first { $0.root == root }
+        let source = all.first { $0.id == root }
         let peers = all.filter { !card.group.isEmpty && group(for: $0) == card.group }
-        let start = peers.firstIndex { $0.root == root }.map { $0 + 1 } ?? 0
+        let start = peers.firstIndex { $0.id == root }.map { $0 + 1 } ?? 0
         let next = (peers.dropFirst(start) + peers.prefix(start)).first {
-            $0.root != root && failed[$0.root] == nil
+            $0.id != root && failed[$0.id] == nil
         }
         let target = next ?? source
         return Card(
             name: card.name, group: target.flatMap { group(for: $0) } ?? "",
             contextLinks: card.contextLinks.map { ContextLink(label: $0.label, url: $0.url) },
-            repositoryRoot: target?.root ?? root)
+            repositoryRoot: target?.root ?? card.repositoryRoot, hostId: target == nil ? card.hostId : target?.host?.id)
     }
 
     func saveCard(_ card: Card, in repository: Repository, after sourceID: String? = nil) -> Bool {
-        guard card.repositoryRoot == repository.root else { return false }
+        guard card.repositoryRoot == repository.root, card.hostId == repository.host?.id else { return false }
         let saved = modify { next in
-            if !next.repositories.contains(repository.root) { next.repositories.append(repository.root) }
+            if !next.repositories.contains(where: { $0.id == repository.id }) { next.repositories.append(repository) }
             if let index = next.cards.firstIndex(where: { $0.id == card.id }) {
                 next.cards[index] = card
             } else if let sourceID, let sourceIndex = next.cards.firstIndex(where: { $0.id == sourceID }) {
@@ -64,7 +64,7 @@ extension Store {
 
     func cards(_ group: SectionID, search: String) -> [Card] {
         let filtered = data.cards.filter { card in
-            guard card.matches(search) else { return false }
+            guard search.isEmpty || card.matches(search, hostName: host(for: card)?.name) else { return false }
             if group == .archived { return card.archived == true }
             guard card.archived != true else { return false }
             switch group {
@@ -88,7 +88,7 @@ extension Store {
     }
 
     func unavailable(_ card: Card) -> String? {
-        guard let tree = trees.first(where: { $0.path == card.path }) else {
+        guard let tree = tree(for: card) else {
             return scanning ? nil : String(localized: "Worktree unavailable")
         }
         return tree.branch == card.branch ? nil : String(localized: "Branch changed")
@@ -96,7 +96,7 @@ extension Store {
 
     func workspace(for card: Card) -> String {
         if data.openWorktreeDirectly == true { return card.path }
-        return trees.first(where: { $0.path == card.path })?.repository ?? card.path
+        return tree(for: card)?.repository ?? card.path
     }
 
     @discardableResult func save(_ card: Card) -> Bool {

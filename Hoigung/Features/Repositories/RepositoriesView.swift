@@ -10,25 +10,26 @@ struct RepositoriesView: View {
     }
 
     private func repositoryRow(_ repository: Repository) -> some View {
-        let manual = store.data.repositories.contains(repository.root)
-        let fromCodex = store.discovered.contains(repository)
+        let manual = store.data.repositories.contains { $0.id == repository.id }
+        let fromCodex = store.discovered.contains { $0.id == repository.id }
         return HStack(spacing: 12) {
-            Image(systemName: "folder.fill").font(.title2).foregroundStyle(.tint)
+            Image(systemName: repository.host == nil ? "folder.fill" : "network").font(.title2).foregroundStyle(.tint)
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(repository.name).fontWeight(.medium).lineLimit(1)
                     if fromCodex { Text("Codex").font(.caption).foregroundStyle(.secondary) }
                 }
-                Text(repository.root).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head).help(
+                Text(repository.host == nil ? repository.root : "\(repository.host?.name ?? "") · \(repository.root)")
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head).help(
                     repository.root)
             }
             Spacer(minLength: 4)
-            if let message = store.failed[repository.root] {
+            if let message = store.failed[repository.id] {
                 Text(String(localized: "Unavailable")).foregroundStyle(.orange).help(message)
             }
             Menu {
                 Button(String(localized: "Set Group…")) { grouping = repository }
-                EditorMenu(store: store, scope: .repository(repository.root), parentGroup: store.group(for: repository))
+                EditorMenu(store: store, scope: .repository(repository.id), parentGroup: store.group(for: repository))
                 if manual && !fromCodex {
                     Button(String(localized: "Remove Repository"), role: .destructive) { removing = repository }
                 }
@@ -66,6 +67,10 @@ struct RepositoriesView: View {
                 Button(String(localized: "Add Local Repository…"), systemImage: "folder.badge.plus") {
                     store.addRepository()
                 }
+                if store.discovered.contains(where: { $0.host != nil }) {
+                    Text(String(localized: "SSH hosts are discovered from Codex. Add a remote project in Codex to see its worktrees here."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             if let error = store.discoveryError {
                 HStack {
@@ -74,7 +79,13 @@ struct RepositoriesView: View {
                     Button(String(localized: "Retry")) { store.discoverRepositories() }
                 }
             }
-            if !store.failed.isEmpty {
+            if store.repositories.contains(where: { $0.host != nil && store.failed[$0.id] != nil }) {
+                DetailSection(String(localized: "SSH")) {
+                    Text(String(localized: "Check the remote project in Codex and verify SSH access in Terminal."))
+                    Button(String(localized: "Retry")) { store.refresh() }.disabled(store.scanning)
+                }
+            }
+            if store.repositories.contains(where: { $0.host == nil && store.failed[$0.id] != nil }) {
                 DetailSection(String(localized: "Check Folder Access")) {
                     Text(
                         String(
@@ -110,7 +121,7 @@ struct RepositoriesView: View {
                         "\(repository.root)\nExisting cards will be available again when you add this repository back."),
                 actionTitle: String(localized: "Remove Repository")
             ) {
-                store.modify { $0.repositories.removeAll { $0 == repository.root } }
+                store.modify { $0.repositories.removeAll { $0.id == repository.id } }
                 store.refresh()
             }
         }

@@ -44,7 +44,7 @@ struct GroupEditor: View {
 
     var body: some View {
         FormSheet(title: String(localized: "Set Group")) {
-            Text(repository.name).fontWeight(.medium).lineLimit(2).help(repository.root)
+            Text(repository.displayName).fontWeight(.medium).lineLimit(2).help(repository.root)
             Picker(String(localized: "Group"), selection: $choice) {
                 Text(String(localized: "Ungrouped")).tag(Choice.ungrouped)
                 ForEach(names, id: \.self) { name in Text(name).tag(Choice.existing(name)) }

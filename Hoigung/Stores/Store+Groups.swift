@@ -10,7 +10,7 @@ extension Store {
     }
 
     var newCardRepositories: [Repository] {
-        let available = repositories.filter { failed[$0.root] == nil }
+        let available = repositories.filter { failed[$0.id] == nil }
         guard case .group(let name) = section else { return available }
         return available.filter { group(for: $0) == name }
     }
@@ -40,8 +40,8 @@ extension Store {
     }
 
     func group(for repository: Repository) -> String? {
-        if let saved = data.repositoryGroups?[repository.root] { return saved.isEmpty ? nil : saved }
-        let labels = Set(data.cards.filter { repositoryRoot(for: $0) == repository.root }.map(\.group))
+        if let saved = data.repositoryGroups?[repository.id] { return saved.isEmpty ? nil : saved }
+        let labels = Set(data.cards.filter { repositoryID(for: $0) == repository.id }.map(\.group))
         guard labels.count == 1, let name = labels.first, !name.isEmpty else { return nil }
         return name
     }
@@ -56,7 +56,7 @@ extension Store {
             next.groupOrder?.removeAll { $0 == name }
             next.groupEditors?.removeValue(forKey: name)
             for index in next.cards.indices where next.cards[index].group == name {
-                if let root = repositoryRoot(for: next.cards[index]), assignments[root] == nil {
+                if let root = repositoryID(for: next.cards[index]), assignments[root] == nil {
                     assignments[root] = ""
                 }
                 next.cards[index].group = ""
@@ -111,10 +111,10 @@ extension Store {
     }
 
     func setGroup(_ group: String, for repository: Repository) -> Bool {
-        let ids = Set(data.cards.filter { repositoryRoot(for: $0) == repository.root }.map(\.id))
+        let ids = Set(data.cards.filter { repositoryID(for: $0) == repository.id }.map(\.id))
         let name = group.trimmingCharacters(in: .whitespacesAndNewlines)
         return modify { next in
-            next.repositoryGroups = (next.repositoryGroups ?? [:]).merging([repository.root: name]) { _, new in new }
+            next.repositoryGroups = (next.repositoryGroups ?? [:]).merging([repository.id: name]) { _, new in new }
             for index in next.cards.indices where ids.contains(next.cards[index].id) {
                 next.cards[index].repositoryRoot = repository.root
                 next.cards[index].group = name

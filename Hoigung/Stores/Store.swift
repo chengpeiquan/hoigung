@@ -37,15 +37,26 @@ import Observation
     var active: [Card] { data.cards.filter { $0.archived != true } }
 
     var repositories: [Repository] {
-        let known = Set(discovered.map(\.root))
-        let manual = data.repositories.filter { !known.contains($0) }.map {
-            Repository(root: $0, name: URL(filePath: $0).lastPathComponent)
+        let known = Set(discovered.map(\.id))
+        let manual = data.repositories.filter { !known.contains($0.id) }
+        return (discovered + manual).sorted {
+            $0.name.localizedStandardCompare($1.name) == .orderedAscending
         }
-        return (discovered + manual).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
-    func repositoryRoot(for card: Card) -> String? {
-        card.repositoryRoot ?? trees.first(where: { $0.path == card.path })?.repository
+    func tree(for card: Card) -> Worktree? {
+        trees.first { $0.id == card.location && (card.repositoryRoot == nil || card.repositoryRoot == $0.repository) }
+    }
+
+    func repositoryID(for card: Card) -> String? {
+        guard let root = card.repositoryRoot ?? tree(for: card)?.repository else { return nil }
+        return WorkspaceLocation(hostId: card.hostId, path: root).key
+    }
+
+    func host(for card: Card) -> RemoteHost? {
+        guard let hostId = card.hostId else { return nil }
+        return discovered.first { $0.host?.id == hostId }?.host
+            ?? data.repositories.first { $0.host?.id == hostId }?.host
     }
 
     @discardableResult func discoverRepositories() -> Task<Void, Never> {
@@ -61,9 +72,15 @@ import Observation
                 hasLoadedRepositories = true
                 discoveryTask = nil
             }
-            do {
-                discovered = try await Task.detached { try CodexService.repositories() }.value
-            } catch { discoveryError = error.localizedDescription }
+            let result = await Task.detached {
+                var items: [Repository] = []
+                var errors: [String] = []
+                do { items += try CodexService.repositories() } catch { errors.append(error.localizedDescription) }
+                do { items += try CodexService.remoteRepositories() } catch { errors.append(error.localizedDescription) }
+                return (items, errors)
+            }.value
+            discovered = result.0
+            discoveryError = result.1.isEmpty ? nil : result.1.joined(separator: "\n")
         }
         discoveryTask = task
         return task
@@ -74,13 +91,18 @@ import Observation
         scanning = true
         let roots = data.repositories
         Task {
+            let registered = roots.contains(where: { $0.host != nil })
+                ? await Task.detached { (try? CodexService.remoteRepositories()) ?? [] }.value : []
             var found: [String: [Worktree]] = [:]
             var failures: [String: String] = [:]
             await withTaskGroup(of: (String, [Worktree], String?).self) { group in
-                for root in roots {
+                for repository in roots {
                     group.addTask {
-                        do { return (root, try GitService.trees(in: root), nil) } catch {
-                            return (root, [], error.localizedDescription)
+                        do {
+                            let current = try repository.resolved(in: registered)
+                            return (repository.id, try GitService.trees(in: current), nil)
+                        } catch {
+                            return (repository.id, [], error.localizedDescription)
                         }
                     }
                 }
@@ -94,18 +116,26 @@ import Observation
                 refresh()
                 return
             }
-            var seen: Set<String> = []
-            trees = roots.flatMap { found[$0] ?? [] }.filter { seen.insert($0.path).inserted }
+            trees = roots.flatMap { found[$0.id] ?? [] }
             repositoryTrees = found
             failed = failures
         }
     }
 
     func loadTrees(for repository: Repository) async -> [Worktree] {
-        if let cached = repositoryTrees[repository.root] { return cached }
-        let result = (try? await Task.detached { try GitService.trees(in: repository.root) }.value) ?? []
-        repositoryTrees[repository.root] = result
-        return result
+        if let cached = repositoryTrees[repository.id] { return cached }
+        do {
+            let result = try await Task.detached {
+                let current = try repository.resolved(in: repository.host == nil ? [] : CodexService.remoteRepositories())
+                return try GitService.trees(in: current)
+            }.value
+            repositoryTrees[repository.id] = result
+            failed[repository.id] = nil
+            return result
+        } catch {
+            failed[repository.id] = error.localizedDescription
+            return []
+        }
     }
 
     @discardableResult func modify(_ edit: (inout AppData) -> Void) -> Bool {
@@ -147,17 +177,24 @@ import Observation
                     }
                     return main.path
                 }.value
-                guard !data.repositories.contains(root) else {
+                guard !data.repositories.contains(where: { $0.id == root }) else {
                     issue = String(localized: "This repository has already been added.")
                     return
                 }
-                guard modify({ $0.repositories.append(root) }) else { return }
+                let repository = Repository(root: root, name: URL(filePath: root).lastPathComponent)
+                guard modify({ $0.repositories.append(repository) }) else { return }
                 refresh()
-                if createCard, let repository = repositories.first(where: { $0.root == root }) {
-                    newCard(in: repository)
-                }
+                if createCard { newCard(in: repository) }
             } catch { issue = error.localizedDescription }
         }
+    }
+
+    private func validatedHost(for card: Card, tree: Worktree) async throws -> RemoteHost? {
+        try await Task.detached {
+            let host = try CodexService.registeredHost(for: card)
+            try GitService.validate(card, tree: tree, host: host)
+            return host
+        }.value
     }
 
     func perform(_ action: CardAction, on card: Card, onCopy: @escaping () -> Void) {
@@ -166,34 +203,35 @@ import Observation
         Task {
             defer { checkingCard = false }
             do {
-                guard let tree = trees.first(where: { $0.path == card.path }) else {
+                guard let tree = tree(for: card) else {
                     throw AppError(String(localized: "Worktree not found. Refresh and try again."))
                 }
-                try await Task.detached {
-                    try GitService.check(card)
-                    guard try GitService.trees(in: tree.repository).contains(tree) else {
-                        throw AppError(
-                            String(localized: "This worktree now belongs to a different repository. Refresh the list."))
-                    }
-                }.value
+                let remoteHost = try await validatedHost(for: card, tree: tree)
                 guard data.cards.contains(card), trees.contains(tree) else {
                     throw AppError(String(localized: "The card has changed. Try again."))
                 }
                 let workspace = workspace(for: card)
                 switch action {
                 case .codex:
-                    let link = try PromptTemplate.draft(card, template: data.template, workspace: workspace)
+                    let link: URL
+                    if let remoteHost {
+                        let template = data.template
+                        link = try await Task.detached {
+                            try CodexService.remoteDraft(card, host: remoteHost, workspace: workspace, template: template)
+                        }.value
+                    } else {
+                        link = try PromptTemplate.draft(card, template: data.template, workspace: workspace)
+                    }
+                    guard data.cards.contains(card), trees.contains(tree) else {
+                        throw AppError(String(localized: "The card has changed. Try again."))
+                    }
                     guard NSWorkspace.shared.open(link) else {
                         throw AppError(String(localized: "No Codex desktop app is available to open this link."))
                     }
                     closePanel()
                 case .copyPrompt:
-                    let text = try PromptTemplate.opening(card, template: data.template, workspace: workspace)
+                    let text = try PromptTemplate.clipboardText(card, template: data.template, workspace: workspace)
                     guard !text.isEmpty else {
-                        if workspace == card.path, PromptTemplate.isDefault(data.template) {
-                            issue = String(localized: "No prompt to copy. Add a context link to this card first.")
-                            return
-                        }
                         throw AppError(String(localized: "The prompt is empty. Check the prompt template."))
                     }
                     let pasteboard = NSPasteboard.general
@@ -214,11 +252,10 @@ import Observation
     }
 
     func resume(_ thread: Conversation) {
-        guard UUID(uuidString: thread.id) != nil, let link = URL(string: "codex://threads/\(thread.id)"),
+        guard let link = try? PromptTemplate.chatLink(threadID: thread.threadID, hostID: thread.hostId),
             NSWorkspace.shared.open(link)
         else {
-            issue = String(localized: "Could not open the Codex chat.")
-            return
+            issue = String(localized: "Could not open the Codex chat."); return
         }
         closePanel()
     }
@@ -228,9 +265,9 @@ import Observation
     }
 
     func editorIdentifier(for card: Card) -> String? {
-        let root = repositoryRoot(for: card)
-        let group = root.flatMap { data.repositoryGroups?[$0] } ?? card.group
-        return data.editorIdentifier(repositoryRoot: root, group: group)
+        let scope = repositoryID(for: card)
+        let group = scope.flatMap { data.repositoryGroups?[$0] } ?? card.group
+        return data.editorIdentifier(repositoryRoot: scope, group: group)
     }
 
     func editor(for card: Card) -> EditorService.Reference? {
@@ -245,11 +282,26 @@ import Observation
                 : String(localized: "The selected editor is not installed.")
             return
         }
-        do {
-            try EditorService.open(path: card.path, with: editor)
-            closePanel()
-        } catch {
-            issue = error.localizedDescription
+        guard !checkingCard else { return }
+        checkingCard = true
+        Task {
+            defer { checkingCard = false }
+            do {
+                var host: RemoteHost?
+                if card.isRemote {
+                    guard let tree = tree(for: card) else {
+                        throw AppError(String(localized: "Worktree not found. Refresh and try again."))
+                    }
+                    host = try await validatedHost(for: card, tree: tree)
+                    guard data.cards.contains(card), trees.contains(tree) else {
+                        throw AppError(String(localized: "The card has changed. Try again."))
+                    }
+                }
+                try await Task.detached { [host] in
+                    try EditorService.open(path: card.path, with: editor, host: host)
+                }.value
+                closePanel()
+            } catch { issue = error.localizedDescription }
         }
     }
 

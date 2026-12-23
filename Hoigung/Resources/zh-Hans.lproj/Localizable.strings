@@ -20,6 +20,11 @@
 "Cards in this repository will appear in All Worktrees without a group." = "该仓库的卡片将不再分组，可在“全部工作树”中查看。";
 "Chat History" = "历史对话";
 "Check Folder Access" = "检查文件夹访问权限";
+"Could not read SSH projects from Codex." = "无法读取 Codex 的 SSH 项目。";
+"Choose Cursor or VS Code for SSH repositories." = "请为 SSH 仓库选择 Cursor 或 VS Code。";
+"Match the SSH port in ~/.ssh/config with the port in Codex." = "请将 ~/.ssh/config 中的端口设置为与 Codex 相同的 SSH 端口。";
+"Check the remote project in Codex and verify SSH access in Terminal." = "请在 Codex 中检查远程项目，并在终端确认 SSH 可以正常连接。";
+"SSH" = "SSH";
 "Check Repositories" = "检查仓库";
 "Check that the repository has not moved. For repositories in Documents, allow Hoigung to access Documents in System Settings → Privacy & Security → Files and Folders, then try again." = "请确认仓库仍在原位置。如果仓库位于“文稿”，请在系统设置 → 隐私与安全性 → 文件与文件夹中允许 Hoigung 访问“文稿”，然后重试。";
 "Check the template format. Use up to 2,000 characters." = "请检查模板格式，最多 2000 字。";
@@ -110,7 +115,6 @@
 "Open in Codex" = "在 Codex 中打开";
 "Prompt Copied" = "已复制开场白";
 "The prompt is empty. Check the prompt template." = "开场白为空，请检查开场白模板。";
-"No prompt to copy. Add a context link to this card first." = "暂无可复制的开场白，请先为这张卡片添加上下文链接。";
 "Open a new Codex draft without sending it" = "在 Codex 新建对话，只预填开场白";
 "Open at Login" = "登录时启动";
 "Open directly in the worktree" = "直接在工作树目录打开";
@@ -225,3 +229,8 @@
 "Opens the worktree folder so you can review its changes and edit files." = "使用所选应用打开工作树目录，方便查看改动和编辑文件。";
 "Remove Selected App" = "移除所选应用";
 "The selected editor is not installed." = "所选编辑器未安装。";
+"Could not run Git on %@. Check the SSH connection and try again." = "无法在 %@ 上执行 Git，请检查 SSH 连接后重试。";
+"The remote SSH host is invalid. Reconnect it in Codex." = "SSH 主机配置无效，请在 Codex 中重新连接。";
+"The remote repository path is invalid." = "远程仓库路径无效。";
+"The remote SSH host is unavailable. Check the connection in Codex." = "远程 SSH 主机不可用，请在 Codex 中检查连接。";
+"SSH hosts are discovered from Codex. Add a remote project in Codex to see its worktrees here." = "SSH 主机从 Codex 自动发现。在 Codex 中添加远程项目后，这里会显示对应工作树。";

@@ -1,6 +1,70 @@
 import Foundation
 
 enum CodexService {
+    static func remoteRepositories() throws -> [Repository] {
+        guard ProcessInfo.processInfo.environment["HOIGUNG_SKIP_CODEX_DISCOVERY"] != "1" else { return [] }
+        let home = ProcessInfo.processInfo.environment["CODEX_HOME"].map { URL(filePath: $0) }
+            ?? URL.homeDirectory.appending(path: ".codex")
+        let url = home.appending(path: ".codex-global-state.sqlite")
+        guard FileManager.default.fileExists(atPath: url.path) else { return [] }
+        let query = """
+            SELECT key, value FROM settings WHERE scope = 'global'
+            AND key IN ('codex-managed-remote-connections', 'remote-projects');
+            """
+        let (task, output) = try ProcessRunner.run("/usr/bin/sqlite3", ["-readonly", "-json", url.path, query])
+        let data = try output.readToEnd() ?? Data()
+        task.waitUntilExit()
+        guard task.terminationStatus == 0 else {
+            throw AppError(String(localized: "Could not read SSH projects from Codex."))
+        }
+        guard !data.isEmpty else { return [] }
+        let settings = try JSONDecoder().decode([[String: String]].self, from: data)
+        func entries(_ key: String) throws -> [[String: Any]] {
+            guard let value = settings.first(where: { $0["key"] == key })?["value"] else { return [] }
+            return try JSONSerialization.jsonObject(with: Data(value.utf8)) as? [[String: Any]] ?? []
+        }
+        let hosts = try entries("codex-managed-remote-connections").compactMap { row -> RemoteHost? in
+            guard let id = row["hostId"] as? String, id.hasPrefix("remote-ssh-codex-managed:"),
+                let name = row["displayName"] as? String, let hostName = row["hostname"] as? String,
+                !name.isEmpty, !hostName.isEmpty,
+                row["source"] as? String == "codex-managed"
+            else { return nil }
+            return RemoteHost(id: id, name: name, hostName: hostName, port: row["sshPort"] as? Int,
+                sshAlias: row["alias"] as? String)
+        }
+        var seen: Set<String> = []
+        return try entries("remote-projects").compactMap { project in
+            guard let hostID = project["hostId"] as? String, let host = hosts.first(where: { $0.id == hostID }),
+                let root = project["remotePath"] as? String, root.hasPrefix("/") else { return nil }
+            let label = (project["label"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let name = label.isEmpty ? URL(filePath: root).lastPathComponent : label
+            let repository = Repository(root: root, name: name, host: host)
+            return seen.insert(repository.id).inserted ? repository : nil
+        }
+    }
+
+    static func registeredHost(for card: Card) throws -> RemoteHost? {
+        guard let hostID = card.hostId else { return nil }
+        guard let root = card.repositoryRoot,
+            let host = try remoteRepositories().first(where: { $0.host?.id == hostID && $0.root == root })?.host
+        else { throw AppError(String(localized: "The remote SSH host is unavailable. Check the connection in Codex.")) }
+        return host
+    }
+
+    static func remoteDraft(_ card: Card, host: RemoteHost, workspace: String, template: String) throws -> URL {
+        guard card.hostId == host.id, workspace == card.path || workspace == card.repositoryRoot else {
+            throw AppError(String(localized: "The remote SSH host is unavailable. Check the connection in Codex."))
+        }
+        let prompt = try PromptTemplate.opening(card, template: template, workspace: workspace)
+        let client = try CodexClient(host: host)
+        let result = try client.request("thread/start", params: ["cwd": workspace, "ephemeral": false])
+        guard let thread = result["thread"] as? [String: Any], thread["cwd"] as? String == workspace,
+            let identifier = thread["id"] as? String, UUID(uuidString: identifier) != nil
+        else { throw AppError(String(localized: "Could not create a chat link.")) }
+        _ = try client.request("thread/name/set", params: ["threadId": identifier, "name": card.name])
+        return try PromptTemplate.chatLink(threadID: identifier, hostID: host.id, prompt: prompt)
+    }
+
     static func historyPath(
         cwd: String, preview: String, paths: Set<String>, trees: [Worktree], openings: [String: String] = [:]
     ) -> String? {
@@ -35,16 +99,48 @@ enum CodexService {
         return result
     }
 
-    static func history(_ paths: [String], trees: [Worktree], cards: [Card], template: String) throws -> [Conversation] {
-        guard !paths.isEmpty else { return [] }
-        let requested = Set(paths)
+    static func history(_ selection: [Card], trees: [Worktree], cards: [Card], template: String) async
+        -> (rows: [Conversation], errors: [String])
+    {
+        await withTaskGroup(of: ([Conversation], String?).self) { group in
+            for (hostID, subset) in Dictionary(grouping: selection, by: \.hostId) {
+                group.addTask {
+                    do {
+                        var host: RemoteHost?
+                        if let hostID {
+                            let registered = try remoteRepositories().filter { $0.host?.id == hostID }
+                            let roots = Set(registered.map(\.root))
+                            guard let current = registered.first?.host,
+                                subset.allSatisfy({ $0.repositoryRoot.map(roots.contains) == true })
+                            else { throw AppError(String(localized: "The remote SSH host is unavailable. Check the connection in Codex.")) }
+                            host = current
+                        }
+                        return (try history(subset, trees: trees, cards: cards, template: template, host: host), nil)
+                    } catch { return ([], error.localizedDescription) }
+                }
+            }
+            var rows: [Conversation] = []
+            var errors: [String] = []
+            for await (items, failure) in group {
+                rows += items
+                if let failure { errors.append(failure) }
+            }
+            return (rows.sorted { $0.updated > $1.updated }, errors)
+        }
+    }
+
+    private static func history(_ selection: [Card], trees: [Worktree], cards: [Card], template: String, host: RemoteHost?) throws -> [Conversation] {
+        let requested = Set(selection.filter { $0.hostId == host?.id }.map(\.path))
+        guard !requested.isEmpty else { return [] }
+        let trees = trees.filter { $0.hostId == host?.id }
         let roots = Set(trees.filter { requested.contains($0.path) }.map(\.repository))
         var openings: [String: [String: String]] = [:]
         if template.contains("{{worktree}}") || template.contains("{{path}}") {
-            let workspaces = Dictionary(uniqueKeysWithValues: trees.map { ($0.path, $0.repository) })
-            for card in cards {
-                guard let root = workspaces[card.path], roots.contains(root), root != card.path,
-                    let opening = try? PromptTemplate.opening(card, template: template, workspace: root)
+            let workspaces = Dictionary(grouping: trees, by: \.path)
+            for card in cards where card.hostId == host?.id {
+                guard let root = card.repositoryRoot ?? workspaces[card.path]?.first?.repository,
+                    roots.contains(root), root != card.path,
+                    let opening = try? PromptTemplate.opening(card, template: template, workspace: root), !opening.isEmpty
                 else { continue }
                 openings[root, default: [:]][opening] = card.path
             }
@@ -53,7 +149,7 @@ enum CodexService {
             "cwd": requested.union(roots).sorted(), "limit": 100, "sortKey": "updated_at", "useStateDbOnly": true,
             "modelProviders": [], "sourceKinds": ["appServer", "cli", "vscode"],
         ]
-        return try CodexClient.rows(method: "thread/list", params: params).compactMap { row in
+        return try CodexClient.rows(method: "thread/list", params: params, host: host).compactMap { row in
             guard let cwd = row["cwd"] as? String,
                 let path = historyPath(
                     cwd: cwd, preview: row["preview"] as? String ?? "", paths: requested, trees: trees,
@@ -62,9 +158,9 @@ enum CodexService {
             else { return nil }
             let title = row["name"] as? String ?? row["preview"] as? String ?? ""
             return Conversation(
-                id: identifier, title: title.isEmpty ? String(localized: "Untitled Chat") : String(title.prefix(200)),
+                threadID: identifier, title: title.isEmpty ? String(localized: "Untitled Chat") : String(title.prefix(200)),
                 path: path,
-                updated: Date(timeIntervalSince1970: row["updatedAt"] as? Double ?? 0))
+                updated: Date(timeIntervalSince1970: row["updatedAt"] as? Double ?? 0), hostId: host?.id, hostName: host?.name)
         }
     }
 }

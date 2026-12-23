@@ -20,6 +20,11 @@
 "Cards in this repository will appear in All Worktrees without a group." = "Cards in this repository will appear in All Worktrees without a group.";
 "Chat History" = "Chat History";
 "Check Folder Access" = "Check Folder Access";
+"Could not read SSH projects from Codex." = "Could not read SSH projects from Codex.";
+"Choose Cursor or VS Code for SSH repositories." = "Choose Cursor or VS Code for SSH repositories.";
+"Match the SSH port in ~/.ssh/config with the port in Codex." = "Match the SSH port in ~/.ssh/config with the port in Codex.";
+"Check the remote project in Codex and verify SSH access in Terminal." = "Check the remote project in Codex and verify SSH access in Terminal.";
+"SSH" = "SSH";
 "Check Repositories" = "Check Repositories";
 "Check that the repository has not moved. For repositories in Documents, allow Hoigung to access Documents in System Settings → Privacy & Security → Files and Folders, then try again." = "Check that the repository has not moved. For repositories in Documents, allow Hoigung to access Documents in System Settings → Privacy & Security → Files and Folders, then try again.";
 "Check the template format. Use up to 2,000 characters." = "Check the template format. Use up to 2,000 characters.";
@@ -110,7 +115,6 @@
 "Open in Codex" = "Open in Codex";
 "Prompt Copied" = "Prompt Copied";
 "The prompt is empty. Check the prompt template." = "The prompt is empty. Check the prompt template.";
-"No prompt to copy. Add a context link to this card first." = "No prompt to copy. Add a context link to this card first.";
 "Open a new Codex draft without sending it" = "Open a new Codex draft without sending it";
 "Open at Login" = "Open at Login";
 "Open directly in the worktree" = "Open directly in the worktree";
@@ -225,3 +229,8 @@
 "Opens the worktree folder so you can review its changes and edit files." = "Opens the worktree folder so you can review its changes and edit files.";
 "Remove Selected App" = "Remove Selected App";
 "The selected editor is not installed." = "The selected editor is not installed.";
+"Could not run Git on %@. Check the SSH connection and try again." = "Could not run Git on %@. Check the SSH connection and try again.";
+"The remote SSH host is invalid. Reconnect it in Codex." = "The remote SSH host is invalid. Reconnect it in Codex.";
+"The remote repository path is invalid." = "The remote repository path is invalid.";
+"The remote SSH host is unavailable. Check the connection in Codex." = "The remote SSH host is unavailable. Check the connection in Codex.";
+"SSH hosts are discovered from Codex. Add a remote project in Codex to see its worktrees here." = "SSH hosts are discovered from Codex. Add a remote project in Codex to see its worktrees here.";

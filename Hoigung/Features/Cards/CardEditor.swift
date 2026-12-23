@@ -15,8 +15,8 @@ struct CardEditor: View {
     @State private var showingContextHelp = false
     private var existing: Bool { store.data.cards.contains { $0.id == card.id } }
     private var repository: Repository? {
-        guard let root = store.repositoryRoot(for: card) else { return nil }
-        return store.repositories.first { $0.root == root }
+        let identifier = store.repositoryID(for: card)
+        return store.repositories.first { $0.id == identifier }
     }
     private var selected: Worktree? { choices.first { $0.path == card.path && $0.branch == card.branch } }
     private var hasOnlyEmptyContextLink: Bool {
@@ -34,8 +34,9 @@ struct CardEditor: View {
     }
 
     private func choose(_ repository: Repository) {
-        guard repository.root != card.repositoryRoot else { return }
+        guard repository.id != store.repositoryID(for: card) else { return }
         card.repositoryRoot = repository.root
+        card.hostId = repository.host?.id
         card.group = store.group(for: repository) ?? ""
         card.path = ""
         card.branch = ""
@@ -62,11 +63,11 @@ struct CardEditor: View {
         }
         loading = true
         let available = await store.loadTrees(for: repository)
-        guard !Task.isCancelled, self.repository?.root == repository.root else { return }
+        guard !Task.isCancelled, self.repository?.id == repository.id else { return }
         loading = false
         choices = available
         if available.isEmpty {
-            error = String(localized: "This repository has no available worktrees.")
+            error = store.failed[repository.id] ?? String(localized: "This repository has no available worktrees.")
         } else if !existing, available.count == 1, let only = available.first {
             choose(only)
         } else if existing && selected == nil {
@@ -76,23 +77,23 @@ struct CardEditor: View {
 
     @ViewBuilder private var repositoryField: some View {
         let available = existing ? [] : store.cardRepositories(prioritizing: card.group)
-        let current = available.first { $0.root == card.repositoryRoot }
+        let current = available.first { $0.id == store.repositoryID(for: card) }
         if available.count > 1 || (current == nil && !available.isEmpty) {
             Picker(
                 String(localized: "Repository"),
                 selection: Binding(
-                    get: { current?.root ?? "" },
+                    get: { current?.id ?? "" },
                     set: { root in
-                        if let target = available.first(where: { $0.root == root }) { choose(target) }
+                        if let target = available.first(where: { $0.id == root }) { choose(target) }
                     })
             ) {
                 if current == nil { Text(String(localized: "Unavailable")).tag("").disabled(true) }
-                ForEach(available) { repo in Text(repo.name).tag(repo.root) }
+                ForEach(available) { repo in Text(repo.displayName).tag(repo.id) }
             }
             .labelsHidden().frame(maxWidth: .infinity, alignment: .leading)
             .help(current?.root ?? "")
         } else {
-            Text(repository?.name ?? String(localized: "Not linked")).fontWeight(.medium).lineLimit(1).help(
+            Text(repository?.displayName ?? String(localized: "Not linked")).fontWeight(.medium).lineLimit(1).help(
                 repository?.root ?? "")
         }
     }
@@ -201,7 +202,7 @@ struct CardEditor: View {
                 loading || selected == nil)
         }
         .disabled(checking)
-        .task(id: repository?.root) { await loadTrees() }
+        .task(id: repository?.id) { await loadTrees() }
         .sheet(isPresented: $deleting) {
             if let saved = store.data.cards.first(where: { $0.id == card.id }) {
                 DeleteCardSheet(store: store, card: saved) { dismiss() }
@@ -210,11 +211,12 @@ struct CardEditor: View {
     }
 
     private func commit() {
-        guard let repository, let selected, selected.repository == repository.root else {
+        guard let repository, let selected, selected.repository == repository.root, selected.hostId == repository.host?.id else {
             error = String(localized: "Select a worktree in this repository.")
             return
         }
         card.repositoryRoot = repository.root
+        card.hostId = repository.host?.id
         card.name = card.name.trimmingCharacters(in: .whitespacesAndNewlines)
         contextLinkRows = contextLinkRows.map {
             ContextLink(id: $0.id, label: $0.label.trimmingCharacters(in: .whitespacesAndNewlines), url: $0.url.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -241,10 +243,7 @@ struct CardEditor: View {
             defer { checking = false }
             do {
                 try await Task.detached {
-                    try GitService.check(value)
-                    guard try GitService.trees(in: repository.root).contains(selected) else {
-                        throw AppError(String(localized: "The worktree has changed. Select it again."))
-                    }
+                    try GitService.validate(value, tree: selected, host: CodexService.registeredHost(for: value))
                 }.value
                 if store.saveCard(value, in: repository, after: afterCardID) {
                     store.query = ""

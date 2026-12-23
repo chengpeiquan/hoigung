@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ConversationList: View {
     let store: Store
-    let paths: [String]
+    let selection: [Card]
     var panelReload: Int? = nil
     var panelLoading: Binding<Bool>? = nil
     @Environment(\.dismiss) private var dismiss
@@ -27,7 +27,7 @@ struct ConversationList: View {
             let matches = rows.filter { query.isEmpty || $0.title.localizedStandardContains(query) }
             if loading && rows.isEmpty {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if error != nil || matches.isEmpty {
+            } else if matches.isEmpty {
                 let message = error ?? (query.isEmpty ? String(localized: "No data") : String(localized: "No results"))
                 let icon = error == nil ? "bubble.left.and.bubble.right" : "exclamationmark.triangle"
                 if panelReload != nil {
@@ -37,6 +37,9 @@ struct ConversationList: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
+                if let error {
+                    Text(error).font(.caption).foregroundStyle(.orange).lineLimit(2).help(error)
+                }
                 PanelRows(items: matches) { row in
                     Button {
                         if panelReload == nil { dismiss() }
@@ -45,6 +48,10 @@ struct ConversationList: View {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(row.title).font(.system(size: 13, weight: .semibold)).lineLimit(panelReload == nil ? 2 : 1)
                             HStack {
+                                if let host = row.hostName {
+                                    Text(host)
+                                    Text("·")
+                                }
                                 Text(URL(filePath: row.path).lastPathComponent).lineLimit(1).truncationMode(.middle)
                                 Spacer()
                                 Text(row.updated, format: .dateTime.month().day().hour().minute())
@@ -61,21 +68,10 @@ struct ConversationList: View {
             let trees = store.trees
             let cards = store.data.cards
             let template = store.data.template
-            let request = Task.detached {
-                try CodexService.history(paths, trees: trees, cards: cards, template: template)
-            }
-            do {
-                let result = try await withTaskCancellationHandler {
-                    try await request.value
-                } onCancel: {
-                    request.cancel()
-                }
-                guard !Task.isCancelled else { return }
-                rows = result
-            } catch {
-                guard !Task.isCancelled else { return }
-                self.error = error.localizedDescription
-            }
+            let result = await CodexService.history(selection, trees: trees, cards: cards, template: template)
+            guard !Task.isCancelled else { return }
+            rows = result.rows
+            error = result.errors.isEmpty ? nil : result.errors.joined(separator: "\n")
             loading = false
             panelLoading?.wrappedValue = false
         }

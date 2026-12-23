@@ -48,8 +48,8 @@ struct QuickPanel: View {
                     String(localized: "Open Hoigung"))
             }.frame(height: PanelLayout.controlHeight).padding(.horizontal, PanelLayout.inset)
             if showingHistory {
-                let paths = selected.map { [$0.path] } ?? Array(Set(store.active.map(\.path))).sorted()
-                ConversationList(store: store, paths: paths, panelReload: historyReload, panelLoading: $historyLoading)
+                ConversationList(store: store, selection: selected.map { [$0] } ?? store.active,
+                    panelReload: historyReload, panelLoading: $historyLoading)
             } else {
                 quickList
             }

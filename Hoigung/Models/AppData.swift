@@ -7,7 +7,7 @@ enum CardAction: String, Codable {
 
 struct CardData: Codable, Equatable {
     var cards: [Card] = []
-    var repositories: [String] = []
+    var repositories: [Repository] = []
     var repositoryGroups: [String: String]?
     var groupOrder: [String]?
 }
@@ -25,7 +25,7 @@ struct SettingsData: Codable, Equatable {
 
 struct AppData {
     var cards: [Card] = []
-    var repositories: [String] = []
+    var repositories: [Repository] = []
     var template = PromptTemplate.standard
     var shortcut: String = ""
     var defaultCardAction = CardAction.codex

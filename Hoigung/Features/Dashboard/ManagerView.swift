@@ -159,7 +159,7 @@ struct ManagerView: View {
                     Spacer()
                     Button(String(localized: "Done")) { history = nil }.keyboardShortcut(.cancelAction)
                 }.padding(.horizontal, PanelLayout.inset)
-                ConversationList(store: store, paths: [card.path])
+                ConversationList(store: store, selection: [card])
             }.padding(.vertical, 16).frame(width: 490, height: 470)
         }
         .sheet(

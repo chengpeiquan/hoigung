@@ -86,9 +86,11 @@ struct CardView: View {
                 }
             }
         }
-        Button(String(localized: "Show in Finder"), systemImage: "folder") {
-            NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: card.path)
-            store.closePanel()
+        if !card.isRemote {
+            Button(String(localized: "Show in Finder"), systemImage: "folder") {
+                NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: card.path)
+                store.closePanel()
+            }
         }
         Button(editorTitle, systemImage: "chevron.left.forwardslash.chevron.right") { store.openInEditor(card) }
         Divider()
@@ -113,9 +115,9 @@ struct CardView: View {
     }
 
     private var repository: Repository? {
-        guard let root = store.repositoryRoot(for: card) else { return nil }
-        return store.repositories.first { $0.root == root }
-            ?? Repository(root: root, name: URL(filePath: root).lastPathComponent)
+        guard let identifier = store.repositoryID(for: card) else { return nil }
+        return store.repositories.first { $0.id == identifier }
+            ?? card.repositoryRoot.map { Repository(root: $0, name: URL(filePath: $0).lastPathComponent) }
     }
 
     private var worktreeTitle: String {
@@ -170,7 +172,7 @@ struct CardView: View {
                 flags
             }
             HStack(spacing: 4) {
-                if let repositoryName = repository?.name {
+                if let repositoryName = card.isRemote ? repoHostName : repository?.name {
                     Text(repositoryName)
                         .font(.callout).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(.middle)
@@ -217,9 +219,13 @@ struct CardView: View {
     private var groupName: String { card.group.isEmpty ? String(localized: "Ungrouped") : card.group }
 
     private var branch: some View {
-        Label(card.branch, systemImage: "arrow.triangle.branch")
+        Label(card.isRemote ? "\(repoHostName) · \(card.branch)" : card.branch, systemImage: card.isRemote ? "network" : "arrow.triangle.branch")
             .font(.system(.callout, design: .monospaced))
             .lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
+    }
+
+    private var repoHostName: String {
+        repository?.host?.name ?? String(localized: "SSH")
     }
 
     @ViewBuilder private var flags: some View {

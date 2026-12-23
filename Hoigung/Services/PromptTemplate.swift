@@ -92,8 +92,13 @@ enum PromptTemplate {
         return nil
     }
 
-    static func isDefault(_ template: String) -> Bool {
-        formats.contains { $0.template == template }
+    static func clipboardText(_ card: Card, template: String, workspace: String) throws -> String {
+        if workspace == card.path, card.validContextLinks.isEmpty,
+            let format = formats.first(where: { $0.template == template })
+        {
+            return try render(format.worktreeOnly, card, worktree: card.path)
+        }
+        return try opening(card, template: template, workspace: workspace)
     }
 
     static func opening(_ card: Card, template: String, workspace: String) throws -> String {
@@ -108,16 +113,27 @@ enum PromptTemplate {
         return try render(template, card, worktree: target)
     }
 
+    static func chatLink(threadID: String, hostID: String?, prompt: String = "") throws -> URL {
+        guard UUID(uuidString: threadID) != nil else { throw AppError(String(localized: "Could not create a chat link.")) }
+        let items = hostID.map { [URLQueryItem(name: "hostId", value: $0)] } ?? []
+        return try link(route: threadID, items: items, text: prompt)
+    }
+
     static func draft(_ card: Card, template: String, workspace: String) throws -> URL {
         let text = try opening(card, template: template, workspace: workspace)
+        return try link(route: "new", items: [URLQueryItem(name: "path", value: workspace)], text: text)
+    }
+
+    private static func link(route: String, items: [URLQueryItem], text: String) throws -> URL {
         var parts = URLComponents()
         parts.scheme = "codex"
         parts.host = "threads"
-        parts.path = "/new"
-        var items = [URLQueryItem(name: "path", value: workspace)]
+        parts.path = "/" + route
+        var items = items
         if !text.isEmpty { items.append(URLQueryItem(name: "prompt", value: text + "\n\n")) }
-        parts.queryItems = items
+        if !items.isEmpty { parts.queryItems = items }
         parts.percentEncodedQuery = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+            .replacingOccurrences(of: ":", with: "%3A")
         guard let link = parts.url else { throw AppError(String(localized: "Could not create a chat link.")) }
         return link
     }
