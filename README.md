@@ -8,11 +8,11 @@ Hoigung (开工, "start work" in Cantonese) is a native macOS menu bar app that 
 
 ## Features
 
-- **One card per worktree**: Save local Git worktrees by group, pin priorities, and launch from the menu bar (or a global shortcut like `⌃⌥H`).
+- **One card per worktree**: Group local and remote Git worktrees, pin priorities, and launch from the menu bar (or a global shortcut like `⌃⌥H`).
 - **Branch safety check**: Verifies the worktree path and bound branch before opening Codex, stopping if the branch changed.
 - **Context links & prompt templates**: Attach optional labeled links (PRD, design, issue, project tracker) and customize `{{context}}`, `{{worktree}}`, and `{{branch}}` variables. Drafts are never sent automatically.
-- **Per-repo code editor**: Open any worktree with `</>` in VS Code, Cursor, Zed, Xcode, or any app using global, group, and repository overrides.
-- **100% local**: No telemetry, no sign-in, bilingual UI (English / Simplified Chinese), and optional daily GitHub release checks.
+- **Per-repo code editor**: Use `</>` to open local worktrees in your preferred editor or SSH worktrees in Cursor or VS Code. Set defaults globally, by group, or by repository.
+- **Local settings**: No Hoigung account or telemetry. Choose English or Simplified Chinese and opt into daily GitHub release checks.
 
 ## Install
 
@@ -26,6 +26,14 @@ Hoigung is currently unsigned. If macOS Gatekeeper blocks the first launch, allo
 ```sh
 xattr -d com.apple.quarantine /Applications/Hoigung.app
 ```
+
+### SSH projects
+
+1. Configure a host in `~/.ssh/config`. Verify the host key and make sure you can connect without a password prompt. Git and the signed-in Codex CLI must be available on the remote shell’s `PATH`.
+2. Add the remote Git repository as an SSH project in Codex. In Hoigung, refresh **Repositories**, click **+** next to the project, then choose a worktree.
+3. Click the card to start a named draft on the remote host or copy the prompt, according to your settings. A draft creates a remote thread without sending a message. Use **… → Chat History** to reopen a conversation.
+
+For `</>`, install the Remote SSH extension in Cursor or VS Code. Use the same SSH host and port as in Codex. Hoigung uses system SSH and does not store your private key or API key.
 
 ### Build from source
 
