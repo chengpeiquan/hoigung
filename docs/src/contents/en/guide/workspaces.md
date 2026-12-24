@@ -8,19 +8,25 @@ order: 3
 
 Choose how Codex opens a linked worktree in **Settings → Cards & Chats → Open directly in the worktree**.
 
-### Main repository (default)
+### Existing Codex project (default)
 
-Opens the main repository (e.g. `~/code/acme-web`) and specifies the target worktree inside the prefilled draft (`.worktrees/search-index` for worktrees inside the repo, or the full path for external worktrees).
+For example, if you add `~/code` to Codex, opening a card for `~/code/acme-web` keeps the chat in the `code` project. The default prompt identifies the worktree by its relative path inside the project or its full path outside it. Your editor still opens the worktree itself.
 
 - Keeps all related tasks grouped under one Codex workspace instead of cluttering the sidebar with a new entry per worktree.
 - Works smoothly when you review Git diffs in your own code editor and use Codex primarily for coding chats.
 
 ### Direct worktree
 
-Opens the worktree directory itself (e.g. `~/code/acme-web/.worktrees/search-index`) as the Codex workspace.
+When enabled, Hoigung opens a local worktree directly only if it already has its own Codex project. Otherwise the chat stays in the parent project.
 
 - Exposes that worktree's Git diff directly inside Codex and runs commands in the worktree folder by default.
-- Trade-off: Codex may list each worktree folder as its own workspace in the sidebar.
+- Hoigung never adds projects to Codex. If a project is missing, check it in Codex and refresh the repository list.
+
+## Work across repositories with one card
+
+If your frontend and server belong to the same local Codex project, select the frontend worktree first. Under **Linked worktrees → Add worktree**, choose the server repository and worktree. Use separate cards for independent conversations.
+
+The chat stays in the shared Codex project. The default prompt lists the selected directories, and history follows the primary worktree. Cursor and VS Code open these directories in one multi-root workspace. Hoigung preserves the original workspace file when the folder selection changes. SSH cards support one worktree each.
 
 ## Chat history vs. fresh draft
 

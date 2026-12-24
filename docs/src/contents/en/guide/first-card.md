@@ -18,9 +18,13 @@ In the card sheet, pick a **Worktree** (read from `git worktree list`). Hoigung 
 - **Context Links**: Attach one or more HTTP / HTTPS links with optional labels (e.g. `PRD`, `Design`, `Issue`, or a shared project tracker) so every fresh Codex chat starts with full business context (leave blank if unused; see [Context-Driven Workflow](/guide/context-workflow)).
 - **Pin / Favorite**: Keep the card at the top of the list or highlight it in **Favorites**.
 
-### Add other repositories & groups
+### Discover repositories and assign groups
 
-If a repository is not in the menu yet, open **Repositories** in the sidebar and click **Add Local Repository…**. You can also assign a group (e.g. `Web`, `Core`, `Mobile`) to a repository via **… → Set Group…**.
+Add the project in Codex, then refresh **Repositories** in Hoigung. Choose **By project** to browse nested repositories and expand a repository to see its checked-out Git submodules. Switch to **By group** or search by repository name, path, project, group, or SSH host.
+
+A local project can be a folder or a Git repository. Hoigung searches up to four levels below each root, expanding up to 256 directories breadth-first. It skips hidden folders, symlinks, and common dependency and build directories. Independent clones appear separately by path. Select linked Git worktrees under their repository.
+
+Choose **… → Set Group…** next to a repository to assign a group such as `Web`, `Core`, or `Mobile`.
 
 ## Duplicate from an existing card
 

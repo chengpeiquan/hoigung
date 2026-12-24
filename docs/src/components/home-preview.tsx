@@ -131,8 +131,8 @@ export function HomePreview({ locale }: Readonly<{ locale: string }>) {
         {/* Quiet transparency & trust strip */}
         <p className="mt-5 text-center text-xs text-muted-foreground">
           {isZh
-            ? '纯本地运行 · 无遥测与账号登录 · 仅读取你手动添加的仓库 · 完整开源可自行编译'
-            : '100% local · No telemetry or sign-in · Only reads repositories you add · Open source & buildable from source'}
+            ? '配置保存在本机 · 无遥测 · 仓库来自 Codex 项目 · 开源可自行编译'
+            : 'Local settings · No telemetry · Repositories from Codex projects · Open source'}
         </p>
       </div>
     </div>
