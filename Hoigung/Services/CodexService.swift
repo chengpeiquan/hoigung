@@ -102,14 +102,8 @@ enum CodexService {
     static func localDraft(_ card: Card, repository: Repository, template: String, direct: Bool) throws -> URL {
         let projects = try localProjects()
         let owner = try ProjectDiscovery.owner(of: repository, projects: projects)
-        if !card.links.isEmpty {
-            for root in [repository.root] + card.links.map(\.repository) {
-                let closest = projects.filter { root == $0.root || root.hasPrefix($0.root + "/") }
-                    .max { $0.root.count < $1.root.count }
-                guard closest == owner else {
-                    throw AppError(String(localized: "Project unavailable. Check the project in Codex and refresh."))
-                }
-            }
+        guard card.links.allSatisfy({ ProjectDiscovery.closestProject(to: $0.repository, in: projects) == owner }) else {
+            throw AppError(String(localized: "Project unavailable. Check the project in Codex and refresh."))
         }
         let target = direct && card.links.isEmpty ? projects.first { $0.root == card.path } ?? owner : owner
         return try PromptTemplate.draft(card, template: template, workspace: target.root, projectID: target.desktopID)

@@ -71,11 +71,28 @@ enum EditorService {
         let directory = Storage.directory.appending(path: "Workspaces", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
             attributes: [.posixPermissions: 0o700])
-        let file = directory.appending(component: identifier.uuidString + ".code-workspace")
-        let folders = ([card.path] + card.links.map(\.path)).map { ["path": $0] }
-        let data = try JSONEncoder().encode(["folders": folders])
-        try data.write(to: file, options: .atomic)
-        return file.path
+        let paths = [card.path] + card.links.map(\.path)
+        let data = try JSONEncoder().encode(["folders": paths.map { ["path": $0] }])
+        struct Workspace: Decodable {
+            struct Folder: Decodable { let path: String }
+            let folders: [Folder]
+        }
+        let decoder = JSONDecoder()
+        decoder.allowsJSON5 = true
+        var revision = 0
+        while true {
+            let suffix = revision == 0 ? "" : "-\(revision)"
+            let file = directory.appending(component: identifier.uuidString + suffix + ".code-workspace")
+            if !FileManager.default.fileExists(atPath: file.path) {
+                try data.write(to: file, options: .withoutOverwriting)
+                return file.path
+            }
+            let saved = try Data(contentsOf: file)
+            if let workspace = try? decoder.decode(Workspace.self, from: saved), workspace.folders.map(\.path) == paths {
+                return file.path
+            }
+            revision += 1
+        }
     }
 
     static func open(path: String, with editor: Reference, host: RemoteHost? = nil) throws {

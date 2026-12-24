@@ -103,7 +103,7 @@ enum PromptTemplate {
 
     static func opening(_ card: Card, template: String, workspace: String) throws -> String {
         let text = try primaryOpening(card, template: template, workspace: workspace)
-        guard !card.links.isEmpty else { return text }
+        guard !card.links.isEmpty, !template.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return text }
         let primary = current.marker + targetPath(card.path, workspace: workspace)
         let paths = card.links.map { "- " + targetPath($0.path, workspace: workspace) }
         let intro = formats.contains(where: { $0.template == template }) && workspace != card.path ? text : primary

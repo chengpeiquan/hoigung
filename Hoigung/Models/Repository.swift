@@ -5,6 +5,7 @@ struct Repository: Codable, Identifiable, Hashable, Sendable {
     let name: String
     var host: RemoteHost?
     var project: CodexProject?
+    var discoveryPath: String?
     var isSubmodule = false
     var id: String { WorkspaceLocation(hostId: host?.id, path: root).key }
     var displayName: String {

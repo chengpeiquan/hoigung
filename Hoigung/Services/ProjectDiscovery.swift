@@ -66,6 +66,7 @@ enum ProjectDiscovery {
                     : PromptTemplate.targetPath(directory.path, workspace: owner.root)
                 var repository = Repository(root: root, name: name)
                 repository.project = owner
+                repository.discoveryPath = directory.path
                 repository.isSubmodule = module
                 result.append(repository)
 
@@ -107,8 +108,15 @@ enum ProjectDiscovery {
         return result
     }
 
+    static func closestProject(to path: String, in projects: [CodexProject]) -> CodexProject? {
+        projects.filter { path == $0.root || path.hasPrefix($0.root + "/") }
+            .max { $0.root.count < $1.root.count }
+    }
+
     static func owner(of repository: Repository, projects: [CodexProject]) throws -> CodexProject {
         guard let owner = repository.project, projects.contains(owner),
+            owner.desktopID != nil || projects.filter({ $0.root == owner.root }).count == 1,
+            closestProject(to: repository.discoveryPath ?? repository.root, in: projects) == owner,
             FileManager.default.fileExists(atPath: owner.root) else {
             throw AppError(String(localized: "Project unavailable. Check the project in Codex and refresh."))
         }
