@@ -1,15 +1,14 @@
 import Foundation
 
 enum CodexService {
-    static func remoteRepositories() throws -> [Repository] {
-        guard ProcessInfo.processInfo.environment["HOIGUNG_SKIP_CODEX_DISCOVERY"] != "1" else { return [] }
+    private static func settings(keys: [String]) throws -> [String: String] {
         let home = ProcessInfo.processInfo.environment["CODEX_HOME"].map { URL(filePath: $0) }
             ?? URL.homeDirectory.appending(path: ".codex")
         let url = home.appending(path: ".codex-global-state.sqlite")
-        guard FileManager.default.fileExists(atPath: url.path) else { return [] }
+        guard FileManager.default.fileExists(atPath: url.path) else { return [:] }
         let query = """
             SELECT key, value FROM settings WHERE scope = 'global'
-            AND key IN ('codex-managed-remote-connections', 'remote-projects');
+            AND key IN (\(keys.map { "'\($0)'" }.joined(separator: ",")));
             """
         let (task, output) = try ProcessRunner.run("/usr/bin/sqlite3", ["-readonly", "-json", url.path, query])
         let data = try output.readToEnd() ?? Data()
@@ -17,10 +16,20 @@ enum CodexService {
         guard task.terminationStatus == 0 else {
             throw AppError(String(localized: "Could not read SSH projects from Codex."))
         }
-        guard !data.isEmpty else { return [] }
-        let settings = try JSONDecoder().decode([[String: String]].self, from: data)
+        guard !data.isEmpty else { return [:] }
+        let rows = try JSONDecoder().decode([[String: String]].self, from: data)
+        var result: [String: String] = [:]
+        for row in rows {
+            if let key = row["key"] { result[key] = row["value"] }
+        }
+        return result
+    }
+
+    static func remoteRepositories() throws -> [Repository] {
+        guard ProcessInfo.processInfo.environment["HOIGUNG_SKIP_CODEX_DISCOVERY"] != "1" else { return [] }
+        let settings = try settings(keys: ["codex-managed-remote-connections", "remote-projects"])
         func entries(_ key: String) throws -> [[String: Any]] {
-            guard let value = settings.first(where: { $0["key"] == key })?["value"] else { return [] }
+            guard let value = settings[key] else { return [] }
             return try JSONSerialization.jsonObject(with: Data(value.utf8)) as? [[String: Any]] ?? []
         }
         let hosts = try entries("codex-managed-remote-connections").compactMap { row -> RemoteHost? in
@@ -52,7 +61,8 @@ enum CodexService {
     }
 
     static func remoteDraft(_ card: Card, host: RemoteHost, workspace: String, template: String) throws -> URL {
-        guard card.hostId == host.id, workspace == card.path || workspace == card.repositoryRoot else {
+        guard card.hostId == host.id, workspace == card.path || workspace == card.repositoryRoot,
+            try remoteRepositories().contains(where: { $0.host == host && $0.root == workspace }) else {
             throw AppError(String(localized: "The remote SSH host is unavailable. Check the connection in Codex."))
         }
         let prompt = try PromptTemplate.opening(card, template: template, workspace: workspace)
@@ -78,25 +88,31 @@ enum CodexService {
         return paths.contains(cwd) ? cwd : nil
     }
 
-    static func repositories() throws -> [Repository] {
+    static func localProjects() throws -> [CodexProject] {
         let rows = try CodexClient.rows(method: "project/list", params: ["limit": 100], paginate: true)
-        var result: [Repository] = []
-        var seen: Set<String> = []
-        for row in rows {
-            guard let name = row["name"] as? String, let roots = row["roots"] as? [[String: Any]] else { continue }
-            for entry in roots {
-                guard let path = entry["path"] as? String, path.hasPrefix("/"),
-                    FileManager.default.fileExists(atPath: URL(filePath: path).appending(path: ".git").path),
-                    let listing = try? GitService.git(path, ["worktree", "list", "--porcelain", "-z"]),
-                    let first = listing.split(separator: "\0").first, first.hasPrefix("worktree ")
-                else { continue }
-                let root = String(first.dropFirst(9))
-                guard seen.insert(root).inserted else { continue }
-                let label = roots.count > 1 ? "\(name) · \(URL(filePath: root).lastPathComponent)" : name
-                result.append(Repository(root: root, name: label))
+        let stored = try? settings(keys: ["local-projects"])["local-projects"]
+        let desktop = stored.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }
+        return ProjectDiscovery.projects(rows: rows, desktop: desktop)
+    }
+
+    static func repositories() throws -> [Repository] {
+        try ProjectDiscovery.repositories(in: localProjects())
+    }
+
+    static func localDraft(_ card: Card, repository: Repository, template: String, direct: Bool) throws -> URL {
+        let projects = try localProjects()
+        let owner = try ProjectDiscovery.owner(of: repository, projects: projects)
+        if !card.links.isEmpty {
+            for root in [repository.root] + card.links.map(\.repository) {
+                let closest = projects.filter { root == $0.root || root.hasPrefix($0.root + "/") }
+                    .max { $0.root.count < $1.root.count }
+                guard closest == owner else {
+                    throw AppError(String(localized: "Project unavailable. Check the project in Codex and refresh."))
+                }
             }
         }
-        return result
+        let target = direct && card.links.isEmpty ? projects.first { $0.root == card.path } ?? owner : owner
+        return try PromptTemplate.draft(card, template: template, workspace: target.root, projectID: target.desktopID)
     }
 
     static func history(_ selection: [Card], trees: [Worktree], cards: [Card], template: String) async
@@ -133,16 +149,16 @@ enum CodexService {
         let requested = Set(selection.filter { $0.hostId == host?.id }.map(\.path))
         guard !requested.isEmpty else { return [] }
         let trees = trees.filter { $0.hostId == host?.id }
-        let roots = Set(trees.filter { requested.contains($0.path) }.map(\.repository))
+        let roots = Set(trees.filter { requested.contains($0.path) }.flatMap { [$0.repository, $0.workspace] })
         var openings: [String: [String: String]] = [:]
         if template.contains("{{worktree}}") || template.contains("{{path}}") {
             let workspaces = Dictionary(grouping: trees, by: \.path)
             for card in cards where card.hostId == host?.id {
-                guard let root = card.repositoryRoot ?? workspaces[card.path]?.first?.repository,
-                    roots.contains(root), root != card.path,
-                    let opening = try? PromptTemplate.opening(card, template: template, workspace: root), !opening.isEmpty
-                else { continue }
-                openings[root, default: [:]][opening] = card.path
+                guard let tree = workspaces[card.path]?.first(where: { card.repositoryRoot == nil || $0.repository == card.repositoryRoot }) else { continue }
+                for root in Set([tree.repository, tree.workspace]) where roots.contains(root) && root != card.path {
+                    guard let opening = try? PromptTemplate.opening(card, template: template, workspace: root), !opening.isEmpty else { continue }
+                    openings[root, default: [:]][opening] = card.path
+                }
             }
         }
         let params: [String: Any] = [

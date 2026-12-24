@@ -1,9 +1,6 @@
-"%@\nExisting cards will be available again when you add this repository back." = "%@\n已绑定的卡片会保留，重新添加仓库即可恢复使用。";
 "A group with this name already exists." = "已有同名分组，请换一个名称。";
 "About" = "关于";
 "Add a card to %@" = "为 %@ 新增卡片";
-"Add Local Repository…" = "添加本地仓库…";
-"Add Repository" = "添加仓库";
 "Add to Favorites" = "收藏";
 "All cards in this repository will move to the selected group." = "该仓库的所有卡片会同步移入所选分组。";
 "All repositories and cards in “%@” will be updated, including archived cards." = "“%@”下的仓库和卡片会同步更新，包括已归档的卡片。";
@@ -15,7 +12,7 @@
 "Back" = "返回";
 "Branch changed" = "分支已变更";
 "Branch" = "分支";
-"By default, Codex opens the main repository and the draft identifies the worktree. Enable this to open the worktree and its diff directly. Codex may list each folder as a separate workspace." = "默认在主仓库打开，草稿指定目标工作树。开启后，工作目录和 Diff 直接对应工作树，Codex 可能会将每个文件夹单独列为一个工作空间。";
+"Chats stay in the existing Codex project. This option opens a worktree directly only when it is already a Codex project." = "对话保留在已有的 Codex 项目中。开启后，仅当工作树已单独添加为 Codex 项目时，才会直接打开该工作树。";
 "Cancel" = "取消";
 "Cards in this repository will appear in All Worktrees without a group." = "该仓库的卡片将不再分组，可在“全部工作树”中查看。";
 "Chat History" = "历史对话";
@@ -32,7 +29,8 @@
 "Check the variables, double braces and length (up to 2,000 characters)." = "请检查变量名称、双花括号和长度（最多 2000 字）。";
 "Clear Search" = "清除搜索";
 "Clear" = "清除";
-"Click + next to a repository to add a card. The menu bar shows only saved cards." = "点击仓库右侧的 ＋ 新增卡片。菜单栏只显示已保存的卡片。";
+"Repositories come from Codex. Add a project in Codex, then refresh this list." = "仓库来自 Codex 项目。请先在 Codex 中添加项目，再刷新此列表。";
+"Project unavailable. Check the project in Codex and refresh." = "项目不可用，请在 Codex 中确认项目后刷新。";
 "Close Window" = "关闭窗口";
 "Close" = "关闭";
 "Codex CLI not found. Check your Codex installation." = "未找到 Codex CLI，请检查 Codex 桌面端安装。";
@@ -72,6 +70,15 @@
 "Go to Repositories" = "前往仓库";
 "Group Name" = "分组名称";
 "Group" = "分组";
+"By project" = "按项目";
+"By group" = "按分组";
+"Nested repositories" = "嵌套仓库";
+"Submodule" = "子模块";
+"Linked worktrees" = "关联工作树";
+"Linked worktrees:" = "关联工作树：";
+"Add worktree" = "添加工作树";
+"Choose Cursor or VS Code to open multiple worktrees." = "请选择 Cursor 或 VS Code 打开多个工作树。";
+"Check the linked worktree and its branch." = "请检查关联工作树及其分支。";
 "Groups" = "分组";
 "Insert {{%@}}" = "插入 {{%@}}";
 "Keyboard Shortcut" = "呼出快捷键";
@@ -148,8 +155,6 @@
 "Refresh" = "刷新";
 "Refreshing" = "正在刷新";
 "Remove from Favorites" = "取消收藏";
-"Remove Repository" = "移除仓库";
-"Remove this repository from the list?" = "从列表中移除仓库？";
 "Rename Group" = "重命名分组";
 "Rename Group…" = "重命名分组…";
 "Repositories" = "仓库";
@@ -165,6 +170,7 @@
 "Search cards, groups, branches or paths" = "搜索需求、分组、分支或路径";
 "Search chat history" = "搜索历史对话";
 "Search Improvements" = "搜索优化";
+"Search repositories" = "搜索仓库";
 "Search worktrees" = "搜索工作树";
 "Select a worktree in this repository." = "请选择当前仓库的工作树。";
 "Select All" = "全选";
@@ -186,8 +192,6 @@
 "The worktree has changed. Select it again." = "工作树已变更，请重新选择。";
 "The worktree or branch has changed. Refresh and check the card before opening it." = "工作树或分支已变更，已停止打开。请刷新后检查绑定。";
 "The worktree or branch has changed. Select it again." = "原工作树或分支已变更，请重新选择。";
-"This repository has already been added." = "这个仓库已添加。";
-"This repository has no available branches." = "仓库没有可用分支。";
 "This repository has no available worktrees." = "该仓库没有可用工作树。";
 "This shortcut is in use. Choose another one in Settings." = "快捷键已被占用，请在设置中重新选择。";
 "This shortcut is in use. Choose another one." = "快捷键已被占用，请选择其他组合。";
@@ -233,4 +237,3 @@
 "The remote SSH host is invalid. Reconnect it in Codex." = "SSH 主机配置无效，请在 Codex 中重新连接。";
 "The remote repository path is invalid." = "远程仓库路径无效。";
 "The remote SSH host is unavailable. Check the connection in Codex." = "远程 SSH 主机不可用，请在 Codex 中检查连接。";
-"SSH hosts are discovered from Codex. Add a remote project in Codex to see its worktrees here." = "SSH 主机从 Codex 自动发现。在 Codex 中添加远程项目后，这里会显示对应工作树。";

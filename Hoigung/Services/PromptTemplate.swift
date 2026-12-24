@@ -79,7 +79,7 @@ enum PromptTemplate {
             guard preview.hasPrefix(format.marker)
                 || prefixes.contains(where: { preview.hasPrefix($0.components(separatedBy: "{{worktree}}")[0]) })
             else { continue }
-            for tree in trees where tree.repository == workspace && tree.path != workspace {
+            for tree in trees where (tree.workspace == workspace || tree.repository == workspace) && tree.path != workspace {
                 let target = targetPath(tree.path, workspace: workspace)
                 if preview.hasPrefix(format.marker + tree.path + "\n")
                     || preview.hasPrefix(format.marker + target + "\n")
@@ -93,7 +93,7 @@ enum PromptTemplate {
     }
 
     static func clipboardText(_ card: Card, template: String, workspace: String) throws -> String {
-        if workspace == card.path, card.validContextLinks.isEmpty,
+        if card.links.isEmpty, workspace == card.path, card.validContextLinks.isEmpty,
             let format = formats.first(where: { $0.template == template })
         {
             return try render(format.worktreeOnly, card, worktree: card.path)
@@ -102,6 +102,17 @@ enum PromptTemplate {
     }
 
     static func opening(_ card: Card, template: String, workspace: String) throws -> String {
+        let text = try primaryOpening(card, template: template, workspace: workspace)
+        guard !card.links.isEmpty else { return text }
+        let primary = current.marker + targetPath(card.path, workspace: workspace)
+        let paths = card.links.map { "- " + targetPath($0.path, workspace: workspace) }
+        let intro = formats.contains(where: { $0.template == template }) && workspace != card.path ? text : primary
+        var lines = [intro, String(localized: "Linked worktrees:")] + paths
+        if intro != text && !text.isEmpty { lines.append(text) }
+        return lines.joined(separator: "\n")
+    }
+
+    private static func primaryOpening(_ card: Card, template: String, workspace: String) throws -> String {
         let direct = workspace == card.path
         let target = direct ? card.directory : targetPath(card.path, workspace: workspace)
         if let format = formats.first(where: { $0.template == template }) {
@@ -119,9 +130,11 @@ enum PromptTemplate {
         return try link(route: threadID, items: items, text: prompt)
     }
 
-    static func draft(_ card: Card, template: String, workspace: String) throws -> URL {
+    static func draft(_ card: Card, template: String, workspace: String, projectID: String? = nil) throws -> URL {
         let text = try opening(card, template: template, workspace: workspace)
-        return try link(route: "new", items: [URLQueryItem(name: "path", value: workspace)], text: text)
+        var items = [URLQueryItem(name: "path", value: workspace)]
+        if let projectID { items.append(URLQueryItem(name: "projectId", value: projectID)) }
+        return try link(route: "new", items: items, text: text)
     }
 
     private static func link(route: String, items: [URLQueryItem], text: String) throws -> URL {

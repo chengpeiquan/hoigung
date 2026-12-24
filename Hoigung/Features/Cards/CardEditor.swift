@@ -10,6 +10,8 @@ struct CardEditor: View {
     @State private var error = ""
     @State private var choices: [Worktree] = []
     @State private var loading = false
+    @State private var pendingLink: Repository?
+    @State private var linkChoices: [Worktree] = []
     @State private var suggested = ""
     @State private var contextLinkRows: [ContextLink]
     @State private var showingContextHelp = false
@@ -40,6 +42,8 @@ struct CardEditor: View {
         card.group = store.group(for: repository) ?? ""
         card.path = ""
         card.branch = ""
+        card.linkedWorktrees = nil
+        pendingLink = nil
         choices = []
         error = ""
     }
@@ -98,6 +102,66 @@ struct CardEditor: View {
         }
     }
 
+    private func addLink(_ tree: Worktree) {
+        card.linkedWorktrees = card.links + [LinkedWorktree(tree)]
+        pendingLink = nil
+        error = ""
+    }
+
+    @ViewBuilder private var linkedField: some View {
+        let available = store.repositories.filter { candidate in
+            candidate.host == nil && candidate.project != nil && candidate.project == repository?.project
+                && candidate.root != repository?.root && !card.links.contains { $0.repository == candidate.root }
+        }
+        if !card.links.isEmpty || !available.isEmpty {
+            GridRow(alignment: .top) {
+                Text(String(localized: "Linked worktrees"))
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(card.links) { link in
+                        HStack {
+                            Text(PromptTemplate.targetPath(link.path, workspace: repository?.project?.root ?? ""))
+                                .lineLimit(1).truncationMode(.middle).help(link.path)
+                            Text(String(link.branch.prefix(18))).font(.caption).foregroundStyle(.secondary).help(link.branch)
+                            Button {
+                                card.linkedWorktrees = card.links.filter { $0.id != link.id }
+                                error = ""
+                            } label: { Image(systemName: "minus.circle") }.buttonStyle(.borderless)
+                        }
+                    }
+                    if let pendingLink {
+                        HStack {
+                            Menu(pendingLink.name) {
+                                ForEach(linkChoices) { tree in
+                                    Button("\(tree.branch) · \(tree.path)") { addLink(tree) }
+                                }
+                            }.disabled(linkChoices.isEmpty)
+                            Button(String(localized: "Cancel")) { self.pendingLink = nil }
+                        }
+                    } else if !available.isEmpty {
+                        Menu(String(localized: "Add worktree")) {
+                            ForEach(available) { repo in
+                                Button(repo.name) {
+                                    linkChoices = []
+                                    pendingLink = repo
+                                }
+                            }
+                        }.fixedSize().disabled(selected == nil)
+                    }
+                }
+                .task(id: pendingLink?.id) {
+                    guard let pendingLink else { return }
+                    let loaded = await store.loadTrees(for: pendingLink)
+                    guard !Task.isCancelled, self.pendingLink == pendingLink else { return }
+                    if loaded.isEmpty {
+                        error = store.failed[pendingLink.id] ?? String(localized: "This repository has no available worktrees.")
+                        self.pendingLink = nil
+                    } else if loaded.count == 1 { addLink(loaded[0]) }
+                    else { linkChoices = loaded }
+                }
+            }
+        }
+    }
+
     var body: some View {
         FormSheet(title: existing ? String(localized: "Edit Card") : String(localized: "New Card"), width: 490) {
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 15) {
@@ -127,6 +191,7 @@ struct CardEditor: View {
                         Text(card.path).font(.caption).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
                     }
                 }
+                linkedField
                 GridRow {
                     Text(String(localized: "Task Name"))
                     TextField(String(localized: "Filled in when you select a worktree"), text: $card.name)
@@ -199,7 +264,7 @@ struct CardEditor: View {
             Spacer()
             Button(String(localized: "Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
             Button(String(localized: "Save"), action: commit).keyboardShortcut(.defaultAction).disabled(
-                loading || selected == nil)
+                loading || selected == nil || pendingLink != nil)
         }
         .disabled(checking)
         .task(id: repository?.id) { await loadTrees() }
@@ -238,12 +303,13 @@ struct CardEditor: View {
         }
         card.contextLinks = contextLinkRows.filter { !$0.url.isEmpty }
         let value = card
+        let repositories = store.discovered
         checking = true
         Task {
             defer { checking = false }
             do {
-                try await Task.detached {
-                    try GitService.validate(value, tree: selected, host: CodexService.registeredHost(for: value))
+                _ = try await Task.detached {
+                    try GitService.validateSelection(value, tree: selected, repositories: repositories)
                 }.value
                 if store.saveCard(value, in: repository, after: afterCardID) {
                     store.query = ""

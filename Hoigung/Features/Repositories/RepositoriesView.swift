@@ -2,22 +2,77 @@ import SwiftUI
 
 struct RepositoriesView: View {
     let store: Store
-    @State private var removing: Repository?
     @State private var grouping: Repository?
+    @State private var query = ""
+    @AppStorage("repositoriesByProject") private var byProject = true
+    @State private var toggled: Set<String> = []
 
-    private var groups: [String: [Repository]] {
-        Dictionary(grouping: store.repositories) { store.group(for: $0) ?? "" }
+    private struct Row: Identifiable {
+        let repository: Repository
+        let depth: Int
+        let expanded: Bool?
+        var id: String { repository.id }
     }
 
-    private func repositoryRow(_ repository: Repository) -> some View {
-        let manual = store.data.repositories.contains { $0.id == repository.id }
-        let fromCodex = store.discovered.contains { $0.id == repository.id }
+    private func rows(_ repositories: [Repository]) -> [Row] {
+        var children = [String: [Repository]]()
+        for repository in repositories {
+            let parent = repositories.filter {
+                repository.host == nil && $0.project == repository.project && repository.root.hasPrefix($0.root + "/")
+            }.max { $0.root.count < $1.root.count }
+            children[parent?.id ?? "", default: []].append(repository)
+        }
+        var result: [Row] = []
+        func append(_ key: String, depth: Int) {
+            for repo in children[key] ?? [] {
+                let nested = children[repo.id] ?? []
+                let initial = nested.contains { !$0.isSubmodule }
+                let expanded = !query.isEmpty || initial != toggled.contains(repo.id)
+                result.append(Row(repository: repo, depth: depth, expanded: nested.isEmpty || !query.isEmpty ? nil : expanded))
+                if expanded { append(repo.id, depth: depth + 1) }
+            }
+        }
+        append("", depth: 0)
+        return result
+    }
+
+    private var filteredGroups: [String: [Repository]] {
+        var result: [String: [Repository]] = [:]
+        for repository in store.repositories {
+            let parent = repository.isSubmodule ? store.discovered.filter {
+                !$0.isSubmodule && $0.project == repository.project && repository.root.hasPrefix($0.root + "/")
+            }.max { $0.root.count < $1.root.count } : nil
+            let group = store.group(for: repository) ?? parent.flatMap { store.group(for: $0) } ?? ""
+            if repository.matches(query, group: group.isEmpty ? String(localized: "Ungrouped") : group) {
+                let key = byProject ? repository.project?.root ?? repository.host?.name ?? group : group
+                result[key, default: []].append(repository)
+            }
+        }
+        return result
+    }
+
+    private func repositoryRow(_ row: Row) -> some View {
+        let repository = row.repository
         return HStack(spacing: 12) {
+            if let expanded = row.expanded {
+                Button {
+                    if !toggled.insert(row.id).inserted { toggled.remove(row.id) }
+                } label: {
+                    Image(systemName: expanded ? "chevron.down" : "chevron.right").frame(width: 12)
+                }.buttonStyle(.plain).accessibilityLabel(String(localized: "Nested repositories"))
+            }
             Image(systemName: repository.host == nil ? "folder.fill" : "network").font(.title2).foregroundStyle(.tint)
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(repository.name).fontWeight(.medium).lineLimit(1)
-                    if fromCodex { Text("Codex").font(.caption).foregroundStyle(.secondary) }
+                    if repository.isSubmodule {
+                        Text(String(localized: "Submodule")).font(.caption).foregroundStyle(.secondary)
+                    } else if !byProject, let project = repository.project, project.root != repository.root {
+                        Text(project.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    if byProject, let group = store.group(for: repository) {
+                        Text(group).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
                 }
                 Text(repository.host == nil ? repository.root : "\(repository.host?.name ?? "") · \(repository.root)")
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head).help(
@@ -30,9 +85,6 @@ struct RepositoriesView: View {
             Menu {
                 Button(String(localized: "Set Group…")) { grouping = repository }
                 EditorMenu(store: store, scope: .repository(repository.id), parentGroup: store.group(for: repository))
-                if manual && !fromCodex {
-                    Button(String(localized: "Remove Repository"), role: .destructive) { removing = repository }
-                }
             } label: {
                 ActionIcon(symbol: "ellipsis.circle")
             }
@@ -45,32 +97,66 @@ struct RepositoriesView: View {
                 ActionIcon(symbol: "plus")
             }.buttonStyle(.plain).accessibilityLabel(String(localized: "Add a card to \(repository.name)"))
                 .help(String(localized: "Add a card to \(repository.name)")).disabled(store.scanning)
-        }.padding(.vertical, 4)
+        }.padding(.vertical, 4).padding(.leading, CGFloat(row.depth) * 24 + (row.expanded == nil ? 24 : 0))
     }
 
     var body: some View {
-        let sections = groups
+        let sections = filteredGroups
+        let names = byProject ? sections.keys.sorted {
+            (sections[$0]?.first?.project?.name ?? $0).localizedStandardCompare(sections[$1]?.first?.project?.name ?? $1) == .orderedAscending
+        } : store.orderedGroups(Set(sections.keys))
+        let visible = names.flatMap { sections[$0] ?? [] }
+        ScrollViewReader { proxy in
+            repositoryList(sections: sections, names: names, visible: visible)
+                .onChange(of: query) {
+                    if let first = names.first { proxy.scrollTo(first, anchor: .top) }
+                }
+                .onChange(of: store.discovered) { previous, current in
+                    guard !previous.isEmpty, store.discoveryError == nil else { return }
+                    let added = Set(current.map(\.id)).subtracting(previous.map(\.id))
+                    if let first = visible.first(where: { added.contains($0.id) }) {
+                        proxy.scrollTo(first.id, anchor: .center)
+                    }
+                }
+        }
+        .searchable(text: $query, placement: .toolbar, prompt: String(localized: "Search repositories"))
+        .toolbar {
+            Picker(String(localized: "Repositories"), selection: $byProject) {
+                Text(String(localized: "By project")).tag(true)
+                Text(String(localized: "By group")).tag(false)
+            }.pickerStyle(.segmented).labelsHidden()
+        }
+        .opacity(store.hasLoadedRepositories ? 1 : 0)
+        .allowsHitTesting(store.hasLoadedRepositories)
+        .accessibilityHidden(!store.hasLoadedRepositories)
+        .onAppear { store.discoverRepositories() }
+        .sheet(item: $grouping) { repository in
+            GroupEditor(store: store, repository: repository)
+        }
+    }
+
+    private func repositoryList(sections: [String: [Repository]], names: [String], visible: [Repository]) -> some View {
         DetailPage {
-            ForEach(store.orderedGroups(Set(sections.keys)), id: \.self) { name in
+            ForEach(names, id: \.self) { name in
                 let repositories = sections[name] ?? []
-                DetailSection(name.isEmpty ? String(localized: "Ungrouped") : name) {
-                    ForEach(repositories) { repository in
-                        if repository.id != repositories.first?.id { Divider() }
-                        repositoryRow(repository)
+                let title = byProject ? repositories.first?.project?.name ?? name : name
+                let entries = rows(repositories)
+                DetailSection(title.isEmpty ? String(localized: "Ungrouped") : title) {
+                    ForEach(entries) { row in
+                        if row.id != entries.first?.id { Divider() }
+                        repositoryRow(row).id(row.id)
                     }
                 }
             }
-            DetailSection(
-                footer: String(
-                    localized: "Click + next to a repository to add a card. The menu bar shows only saved cards.")
-            ) {
-                Button(String(localized: "Add Local Repository…"), systemImage: "folder.badge.plus") {
-                    store.addRepository()
+            if visible.isEmpty && !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                ContentUnavailableView {
+                    Label(String(localized: "No results"), systemImage: "magnifyingglass")
+                } actions: {
+                    Button(String(localized: "Clear Search")) { query = "" }
                 }
-                if store.discovered.contains(where: { $0.host != nil }) {
-                    Text(String(localized: "SSH hosts are discovered from Codex. Add a remote project in Codex to see its worktrees here."))
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+            } else {
+                Text(String(localized: "Repositories come from Codex. Add a project in Codex, then refresh this list."))
+                    .font(.caption).foregroundStyle(.secondary)
             }
             if let error = store.discoveryError {
                 HStack {
@@ -79,13 +165,13 @@ struct RepositoriesView: View {
                     Button(String(localized: "Retry")) { store.discoverRepositories() }
                 }
             }
-            if store.repositories.contains(where: { $0.host != nil && store.failed[$0.id] != nil }) {
+            if visible.contains(where: { $0.host != nil && store.failed[$0.id] != nil }) {
                 DetailSection(String(localized: "SSH")) {
                     Text(String(localized: "Check the remote project in Codex and verify SSH access in Terminal."))
                     Button(String(localized: "Retry")) { store.refresh() }.disabled(store.scanning)
                 }
             }
-            if store.repositories.contains(where: { $0.host == nil && store.failed[$0.id] != nil }) {
+            if visible.contains(where: { $0.host == nil && store.failed[$0.id] != nil }) {
                 DetailSection(String(localized: "Check Folder Access")) {
                     Text(
                         String(
@@ -104,25 +190,6 @@ struct RepositoriesView: View {
                         }
                     }
                 }
-            }
-        }
-        .opacity(store.hasLoadedRepositories ? 1 : 0)
-        .allowsHitTesting(store.hasLoadedRepositories)
-        .accessibilityHidden(!store.hasLoadedRepositories)
-        .onAppear { store.discoverRepositories() }
-        .sheet(item: $grouping) { repository in
-            GroupEditor(store: store, repository: repository)
-        }
-        .sheet(item: $removing) { repository in
-            RemovalSheet(
-                title: String(localized: "Remove this repository from the list?"),
-                message: String(
-                    localized:
-                        "\(repository.root)\nExisting cards will be available again when you add this repository back."),
-                actionTitle: String(localized: "Remove Repository")
-            ) {
-                store.modify { $0.repositories.removeAll { $0.id == repository.id } }
-                store.refresh()
             }
         }
     }

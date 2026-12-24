@@ -15,6 +15,19 @@ struct ContextLink: Codable, Hashable, Identifiable {
     }
 }
 
+struct LinkedWorktree: Codable, Hashable, Identifiable {
+    let repository: String
+    let path: String
+    let branch: String
+    var id: String { repository }
+
+    init(_ tree: Worktree) {
+        repository = tree.repository
+        path = tree.path
+        branch = tree.branch
+    }
+}
+
 struct Card: Codable, Identifiable, Hashable {
     var id = UUID().uuidString
     var name = ""
@@ -28,9 +41,11 @@ struct Card: Codable, Identifiable, Hashable {
     var lastOpened: Date?
     var repositoryRoot: String?
     var hostId: String?
+    var linkedWorktrees: [LinkedWorktree]?
+    var links: [LinkedWorktree] { linkedWorktrees ?? [] }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, path, branch, contextLinks, favorite, pinnedAt, archived, lastOpened
+        case id, name, path, branch, contextLinks, favorite, pinnedAt, archived, lastOpened, linkedWorktrees
         case group = "category"
         case repositoryRoot = "projectRoot"
         case hostId = "hostID"
@@ -42,7 +57,7 @@ struct Card: Codable, Identifiable, Hashable {
     var validContextLinks: [ContextLink] { contextLinks.filter { $0.validURL != nil } }
 
     func matches(_ query: String, hostName: String? = nil) -> Bool {
-        let haystack = [name, group, path, branch, hostName ?? ""].joined(separator: " ")
+        let haystack = ([name, group, path, branch, hostName ?? ""] + links.flatMap { [$0.path, $0.branch] }).joined(separator: " ")
         return query.split(whereSeparator: \.isWhitespace).allSatisfy { haystack.localizedStandardContains(String($0)) }
     }
 }

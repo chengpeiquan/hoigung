@@ -145,7 +145,7 @@ import SwiftUI
         }
         let choices = store.newCardRepositories
         guard let first = choices.first else {
-            addLocalRepository()
+            showWindow(.repositories)
             return
         }
         if choices.count == 1 {
@@ -160,15 +160,6 @@ import SwiftUI
             item.target = self
             item.representedObject = repository
             item.toolTip = repository.root
-        }
-        switch store.section {
-        case .group: break
-        default:
-            menu.addItem(.separator())
-            menu.addItem(
-                withTitle: String(localized: "Add Local Repository…"), action: #selector(addLocalRepository),
-                keyEquivalent: ""
-            ).target = self
         }
         let layout = manager.contentLayoutRect
         let position: NSPoint
@@ -186,8 +177,6 @@ import SwiftUI
     @objc private func selectRepository(_ item: NSMenuItem) {
         if let repository = item.representedObject as? Repository { store.newCard(in: repository) }
     }
-
-    @objc private func addLocalRepository() { store.addRepository(createCard: true) }
 
     @objc private func checkForUpdates() {
         showWindow(.settings)

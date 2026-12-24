@@ -99,7 +99,7 @@ struct SettingsView: View {
                 Text(
                     String(
                         localized:
-                            "By default, Codex opens the main repository and the draft identifies the worktree. Enable this to open the worktree and its diff directly. Codex may list each folder as a separate workspace."
+                            "Chats stay in the existing Codex project. This option opens a worktree directly only when it is already a Codex project."
                     )
                 )
                 .font(.caption).foregroundStyle(.secondary)
@@ -157,7 +157,7 @@ struct SettingsView: View {
             LabeledContent(
                 String(localized: "Loaded"),
                 value: String(
-                    localized: "Repositories: \(store.data.repositories.count) · Worktrees: \(store.trees.count)"))
+                    localized: "Repositories: \(store.repositories.count) · Worktrees: \(store.trees.count)"))
             Divider()
             Button(String(localized: "Show Configuration in Finder")) {
                 NSWorkspace.shared.open(Storage.directory)

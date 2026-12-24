@@ -180,7 +180,7 @@ struct CardView: View {
                         .help(repositoryName)
                     Text("·").foregroundStyle(.tertiary)
                 }
-                Text(card.branch)
+                Text(card.branch + (card.links.isEmpty ? "" : "  +\(card.links.count)"))
                     .font(.system(.callout, design: .monospaced)).foregroundStyle(.secondary)
                     .lineLimit(1).truncationMode(.middle)
                 if let problem {
@@ -219,7 +219,8 @@ struct CardView: View {
     private var groupName: String { card.group.isEmpty ? String(localized: "Ungrouped") : card.group }
 
     private var branch: some View {
-        Label(card.isRemote ? "\(repoHostName) · \(card.branch)" : card.branch, systemImage: card.isRemote ? "network" : "arrow.triangle.branch")
+        Label(card.isRemote ? "\(repoHostName) · \(card.branch)" : card.branch + (card.links.isEmpty ? "" : "  +\(card.links.count)"), systemImage: card.isRemote ? "network" : "arrow.triangle.branch")
+            .help(([card.path] + card.links.map(\.path)).joined(separator: "\n"))
             .font(.system(.callout, design: .monospaced))
             .lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
     }

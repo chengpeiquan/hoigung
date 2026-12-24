@@ -124,10 +124,9 @@ struct ManagerView: View {
                         .accessibilityLabel(String(localized: "New Card")).help(String(localized: "New Card"))
                     }
                     Button {
-                        store.refresh()
                         switch store.section {
                         case .all, .group, .repositories: store.discoverRepositories()
-                        default: break
+                        default: store.refresh()
                         }
                     } label: {
                         Image(systemName: "arrow.clockwise")

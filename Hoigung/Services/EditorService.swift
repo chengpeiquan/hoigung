@@ -63,6 +63,21 @@ enum EditorService {
         return installed.first { $0.bundleIdentifier == preferred }
     }
 
+    static func workspacePath(for card: Card, editor: Reference) throws -> String {
+        guard !card.links.isEmpty else { return card.path }
+        guard !card.isRemote, let identifier = UUID(uuidString: card.id),
+            ["com.microsoft.VSCode", "com.microsoft.VSCodeInsiders", "com.todesktop.230313mzl4w4u92"].contains(editor.id)
+        else { throw AppError(String(localized: "Choose Cursor or VS Code to open multiple worktrees.")) }
+        let directory = Storage.directory.appending(path: "Workspaces", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700])
+        let file = directory.appending(component: identifier.uuidString + ".code-workspace")
+        let folders = ([card.path] + card.links.map(\.path)).map { ["path": $0] }
+        let data = try JSONEncoder().encode(["folders": folders])
+        try data.write(to: file, options: .atomic)
+        return file.path
+    }
+
     static func open(path: String, with editor: Reference, host: RemoteHost? = nil) throws {
         guard host != nil || FileManager.default.fileExists(atPath: path) else {
             throw AppError(String(format: String(localized: "Could not open the worktree in %@."), editor.name))

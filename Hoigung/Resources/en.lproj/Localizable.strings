@@ -1,9 +1,6 @@
-"%@\nExisting cards will be available again when you add this repository back." = "%@\nExisting cards will be available again when you add this repository back.";
 "A group with this name already exists." = "A group with this name already exists.";
 "About" = "About";
 "Add a card to %@" = "Add a card to %@";
-"Add Local Repository…" = "Add Local Repository…";
-"Add Repository" = "Add Repository";
 "Add to Favorites" = "Add to Favorites";
 "All cards in this repository will move to the selected group." = "All cards in this repository will move to the selected group.";
 "All repositories and cards in “%@” will be updated, including archived cards." = "All repositories and cards in “%@” will be updated, including archived cards.";
@@ -15,7 +12,7 @@
 "Back" = "Back";
 "Branch changed" = "Branch changed";
 "Branch" = "Branch";
-"By default, Codex opens the main repository and the draft identifies the worktree. Enable this to open the worktree and its diff directly. Codex may list each folder as a separate workspace." = "By default, Codex opens the main repository and the draft identifies the worktree. Enable this to open the worktree and its diff directly. Codex may list each folder as a separate workspace.";
+"Chats stay in the existing Codex project. This option opens a worktree directly only when it is already a Codex project." = "Chats stay in the existing Codex project. This option opens a worktree directly only when it is already a Codex project.";
 "Cancel" = "Cancel";
 "Cards in this repository will appear in All Worktrees without a group." = "Cards in this repository will appear in All Worktrees without a group.";
 "Chat History" = "Chat History";
@@ -32,7 +29,8 @@
 "Check the variables, double braces and length (up to 2,000 characters)." = "Check the variables, double braces and length (up to 2,000 characters).";
 "Clear Search" = "Clear Search";
 "Clear" = "Clear";
-"Click + next to a repository to add a card. The menu bar shows only saved cards." = "Click + next to a repository to add a card. The menu bar shows only saved cards.";
+"Repositories come from Codex. Add a project in Codex, then refresh this list." = "Repositories come from Codex. Add a project in Codex, then refresh this list.";
+"Project unavailable. Check the project in Codex and refresh." = "Project unavailable. Check the project in Codex and refresh.";
 "Close Window" = "Close Window";
 "Close" = "Close";
 "Codex CLI not found. Check your Codex installation." = "Codex CLI not found. Check your Codex installation.";
@@ -72,6 +70,15 @@
 "Go to Repositories" = "Go to Repositories";
 "Group Name" = "Group Name";
 "Group" = "Group";
+"By project" = "By project";
+"By group" = "By group";
+"Nested repositories" = "Nested repositories";
+"Submodule" = "Submodule";
+"Linked worktrees" = "Linked worktrees";
+"Linked worktrees:" = "Linked worktrees:";
+"Add worktree" = "Add worktree";
+"Choose Cursor or VS Code to open multiple worktrees." = "Choose Cursor or VS Code to open multiple worktrees.";
+"Check the linked worktree and its branch." = "Check the linked worktree and its branch.";
 "Groups" = "Groups";
 "Insert {{%@}}" = "Insert {{%@}}";
 "Keyboard Shortcut" = "Keyboard Shortcut";
@@ -148,8 +155,6 @@
 "Refresh" = "Refresh";
 "Refreshing" = "Refreshing";
 "Remove from Favorites" = "Remove from Favorites";
-"Remove Repository" = "Remove Repository";
-"Remove this repository from the list?" = "Remove this repository from the list?";
 "Rename Group" = "Rename Group";
 "Rename Group…" = "Rename Group…";
 "Repositories" = "Repositories";
@@ -165,6 +170,7 @@
 "Search cards, groups, branches or paths" = "Search cards, groups, branches or paths";
 "Search chat history" = "Search chat history";
 "Search Improvements" = "Search Improvements";
+"Search repositories" = "Search repositories";
 "Search worktrees" = "Search worktrees";
 "Select a worktree in this repository." = "Select a worktree in this repository.";
 "Select All" = "Select All";
@@ -186,8 +192,6 @@
 "The worktree has changed. Select it again." = "The worktree has changed. Select it again.";
 "The worktree or branch has changed. Refresh and check the card before opening it." = "The worktree or branch has changed. Refresh and check the card before opening it.";
 "The worktree or branch has changed. Select it again." = "The worktree or branch has changed. Select it again.";
-"This repository has already been added." = "This repository has already been added.";
-"This repository has no available branches." = "This repository has no available branches.";
 "This repository has no available worktrees." = "This repository has no available worktrees.";
 "This shortcut is in use. Choose another one in Settings." = "This shortcut is in use. Choose another one in Settings.";
 "This shortcut is in use. Choose another one." = "This shortcut is in use. Choose another one.";
@@ -233,4 +237,3 @@
 "The remote SSH host is invalid. Reconnect it in Codex." = "The remote SSH host is invalid. Reconnect it in Codex.";
 "The remote repository path is invalid." = "The remote repository path is invalid.";
 "The remote SSH host is unavailable. Check the connection in Codex." = "The remote SSH host is unavailable. Check the connection in Codex.";
-"SSH hosts are discovered from Codex. Add a remote project in Codex to see its worktrees here." = "SSH hosts are discovered from Codex. Add a remote project in Codex to see its worktrees here.";

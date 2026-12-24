@@ -4,13 +4,26 @@ struct Repository: Codable, Identifiable, Hashable, Sendable {
     let root: String
     let name: String
     var host: RemoteHost?
+    var project: CodexProject?
+    var isSubmodule = false
     var id: String { WorkspaceLocation(hostId: host?.id, path: root).key }
-    var displayName: String { host.map { "\($0.name) · \(name)" } ?? name }
+    var displayName: String {
+        if let host { return "\(host.name) · \(name)" }
+        if let project, project.root != root { return "\(project.name) / \(name)" }
+        return name
+    }
+
+    func matches(_ query: String, group: String) -> Bool {
+        let fields = [name, root, group, project?.name, host?.name, host?.hostName, host?.sshAlias]
+            .compactMap { $0 }
+        return query.split(whereSeparator: \.isWhitespace).allSatisfy { term in
+            fields.contains { $0.localizedStandardContains(String(term)) }
+        }
+    }
 
     func resolved(in registered: [Repository]) throws -> Repository {
-        guard host != nil else { return self }
         guard let current = registered.first(where: { $0.id == id }) else {
-            throw AppError(String(localized: "The remote SSH host is unavailable. Check the connection in Codex."))
+            throw AppError(String(localized: "Project unavailable. Check the project in Codex and refresh."))
         }
         return current
     }

@@ -12,7 +12,7 @@ extension Store {
     }
 
     func newCard(in repository: Repository) {
-        guard editing == nil else { return }
+        guard editing == nil, discovered.contains(repository) else { return }
         let name = group(for: repository) ?? ""
         editing = CardEditSession(card: Card(group: name, repositoryRoot: repository.root, hostId: repository.host?.id))
     }
@@ -47,9 +47,13 @@ extension Store {
     }
 
     func saveCard(_ card: Card, in repository: Repository, after sourceID: String? = nil) -> Bool {
-        guard card.repositoryRoot == repository.root, card.hostId == repository.host?.id else { return false }
+        guard discovered.contains(repository), card.repositoryRoot == repository.root, card.hostId == repository.host?.id else { return false }
         let saved = modify { next in
             if !next.repositories.contains(where: { $0.id == repository.id }) { next.repositories.append(repository) }
+            for link in card.links {
+                if let linked = discovered.first(where: { $0.root == link.repository && $0.host == nil }),
+                    !next.repositories.contains(where: { $0.id == linked.id }) { next.repositories.append(linked) }
+            }
             if let index = next.cards.firstIndex(where: { $0.id == card.id }) {
                 next.cards[index] = card
             } else if let sourceID, let sourceIndex = next.cards.firstIndex(where: { $0.id == sourceID }) {
@@ -91,12 +95,11 @@ extension Store {
         guard let tree = tree(for: card) else {
             return scanning ? nil : String(localized: "Worktree unavailable")
         }
-        return tree.branch == card.branch ? nil : String(localized: "Branch changed")
-    }
-
-    func workspace(for card: Card) -> String {
-        if data.openWorktreeDirectly == true { return card.path }
-        return tree(for: card)?.repository ?? card.path
+        guard tree.branch == card.branch else { return String(localized: "Branch changed") }
+        for link in card.links where !trees.contains(where: { $0.hostId == nil && $0.workspace == tree.workspace && LinkedWorktree($0) == link }) {
+            return scanning ? nil : String(localized: "Check the linked worktree and its branch.")
+        }
+        return nil
     }
 
     @discardableResult func save(_ card: Card) -> Bool {
