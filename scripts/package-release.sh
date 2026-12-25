@@ -58,9 +58,7 @@ icon_size = 96
 icon_locations = {
     "Hoigung.app": (170, 225),
     "Applications": (510, 225),
-    ".background.tiff": (4000, 4000),
 }
-hide = [".background.tiff"]
 PY
     rm -f "$release_dir/Hoigung.dmg"
     dmgbuild -s "$settings_py" "Hoigung" "$release_dir/Hoigung.dmg"
@@ -98,9 +96,6 @@ tell application "Finder"
         set background picture of viewOptions to POSIX file "$mounted_volume/.background/Hoigung-install.png"
         set position of item "Hoigung.app" to {170, 225}
         set position of item "Applications" to {510, 225}
-        try
-            set position of item ".background" to {4000, 4000}
-        end try
         update without registering applications
         delay 2
         close
@@ -110,7 +105,6 @@ end tell
 APPLESCRIPT
 
     chflags hidden "$mounted_volume/.background" "$mounted_volume/.background/Hoigung-install.png"
-    /usr/bin/SetFile -a V "$mounted_volume/.background" "$mounted_volume/.background/Hoigung-install.png"
     sync
     hdiutil detach "$mounted_volume" >/dev/null
     mounted_volume=""
