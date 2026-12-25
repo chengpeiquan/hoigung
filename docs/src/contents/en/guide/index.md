@@ -7,7 +7,7 @@ order: 1
 Requirements:
 
 - **macOS 26 or later**
-- **Git** with a local repository
+- **Git** (local repositories, or remote repositories over SSH)
 - **Codex desktop app** (Codex CLI is used for repository discovery and chat history)
 
 ## Install from DMG

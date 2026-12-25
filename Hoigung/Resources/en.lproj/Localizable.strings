@@ -18,7 +18,7 @@
 "Chat History" = "Chat History";
 "Check Folder Access" = "Check Folder Access";
 "Could not read SSH projects from Codex." = "Could not read SSH projects from Codex.";
-"Choose Cursor or VS Code for SSH repositories." = "Choose Cursor or VS Code for SSH repositories.";
+"Choose VS Code or a compatible editor for SSH repositories." = "Choose VS Code or a compatible editor for SSH repositories.";
 "Match the SSH port in ~/.ssh/config with the port in Codex." = "Match the SSH port in ~/.ssh/config with the port in Codex.";
 "Check the remote project in Codex and verify SSH access in Terminal." = "Check the remote project in Codex and verify SSH access in Terminal.";
 "SSH" = "SSH";
@@ -76,8 +76,10 @@
 "Submodule" = "Submodule";
 "Linked worktrees" = "Linked worktrees";
 "Linked worktrees:" = "Linked worktrees:";
-"Add worktree" = "Add worktree";
-"Choose Cursor or VS Code to open multiple worktrees." = "Choose Cursor or VS Code to open multiple worktrees.";
+"Link another repository" = "Link another repository";
+"Optional" = "Optional";
+"Already selected" = "Already selected";
+"Choose VS Code or a compatible editor to open multiple worktrees." = "Choose VS Code or a compatible editor to open multiple worktrees.";
 "Check the linked worktree and its branch." = "Check the linked worktree and its branch.";
 "Groups" = "Groups";
 "Insert {{%@}}" = "Insert {{%@}}";

@@ -10,7 +10,7 @@ struct Repository: Codable, Identifiable, Hashable, Sendable {
     var id: String { WorkspaceLocation(hostId: host?.id, path: root).key }
     var displayName: String {
         if let host { return "\(host.name) · \(name)" }
-        if let project, project.root != root { return "\(project.name) / \(name)" }
+        if let project, project.root != root { return "\(project.name) › \(name)" }
         return name
     }
 

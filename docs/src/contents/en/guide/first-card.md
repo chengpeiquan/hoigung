@@ -1,38 +1,35 @@
 ---
 title: Create Cards
-description: Create or duplicate worktree cards, understand where repositories and worktrees come from, and open Codex drafts from the menu bar.
+description: See where repositories come from, create or duplicate worktree cards, and open Codex drafts from the menu bar.
 order: 2
 ---
 
-Open the Hoigung window, click **`+`** in the top-right toolbar of **All Worktrees** or any **group** (or press `⌘N`), and choose a repository (repositories known to Codex CLI appear automatically). Inside a group, **`+`** scopes to repositories in that group and opens the card sheet directly when the group has only one repository. You can also click **`+`** next to any repository in **Repositories**.
+## Repositories & groups
+
+Hoigung reads projects directly from Codex. Single repositories, nested repositories inside a plain folder or workspace repository, checked-out Git submodules, and SSH remote projects appear automatically under **Repositories**. After adding or removing projects in Codex, refresh the list to sync.
+
+Switch between **By project** and **By group**, search across repositories, or open the **…** menu next to a repository to assign a group or choose its code editor. To open a worktree or launch Codex, click **`+`** next to the repository to add it as a card first.
 
 ## Create a new card
 
-In the card sheet, pick a **Worktree** (read from `git worktree list`). Hoigung fills in the card name automatically—click **Save** and you are done. When you have multiple repositories, you can also switch the **Repository** directly at the top of the sheet (repositories in the same group appear first).
+Click **`+`** in the top-right toolbar of **All Worktrees** or any group (or press `⌘N`), or click **`+`** next to a repository in **Repositories**. Inside a group, **`+`** lists repositories in that group.
+
+Pick a target **Worktree** and Hoigung fills in the card name automatically—click **Save** to finish. When you have multiple repositories, you can switch the **Repository** at the top of the sheet, with same-group repositories listed first.
 
 ![Hoigung main window with sample worktree cards](/screenshots/en-window.png)
 
 ### Optional fields
 
 - **Task Name**: Rename the auto-filled label if you want a clearer title (e.g. `Search Indexing`).
-- **Context Links**: Attach one or more HTTP / HTTPS links with optional labels (e.g. `PRD`, `Design`, `Issue`, or a shared project tracker) so every fresh Codex chat starts with full business context (leave blank if unused; see [Context-Driven Workflow](/guide/context-workflow)).
+- **Context Links**: Attach up to 5 HTTP / HTTPS links with optional labels (e.g. `PRD`, `Design`, `Issue`, or a shared project tracker) so every fresh Codex chat starts with full business context and links can also be opened directly from the card menu (see [Context-Driven Workflow](/guide/context-workflow)).
+- **Linked worktrees**: When one task spans multiple repositories in the same local Codex project, attach extra worktrees to the same card (see [Workspaces & multi-repo tasks](/guide/workspaces#workspaces--multi-repo-tasks)).
 - **Pin / Favorite**: Keep the card at the top of the list or highlight it in **Favorites**.
-
-### Discover repositories and assign groups
-
-Add the project in Codex, then refresh **Repositories** in Hoigung. Choose **By project** to browse nested repositories and expand a repository to see its checked-out Git submodules. Switch to **By group** or search by repository name, path, project, group, or SSH host.
-
-A local project can be a folder or a Git repository. Hoigung searches up to four levels below each root, expanding up to 256 directories breadth-first. It skips hidden folders, symlinks, and common dependency and build directories. Independent clones appear separately by path. Select linked Git worktrees under their repository.
-
-Choose **… → Set Group…** next to a repository to assign a group such as `Web`, `Core`, or `Mobile`.
 
 ## Duplicate from an existing card
 
-When a single task spans multiple repositories (such as frontend and backend repos in the same group), you don't need to re-enter the task name and context links:
+When one task spans multiple repositories (such as frontend and backend), open an existing card's **…** menu and choose **Duplicate as New Card…**.
 
-1. Right-click an existing card or open its **…** menu, then choose **Duplicate as New Card…**.
-2. Hoigung carries over the task name and all context links, and defaults to the next available repository in the same group (you can also pick any other repository at the top of the sheet).
-3. Select the target worktree and click **Save**. The new card is inserted right after the original, and both the main window and menu bar display repository names so related cards stay side by side and easy to distinguish.
+The new card keeps the task name and all context links, and selects the next available repository in the same group. After picking a worktree and saving, it appears right after the original with repository names shown in both the main window and menu bar.
 
 ## Open a Codex draft from the menu bar
 

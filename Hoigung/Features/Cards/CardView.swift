@@ -122,7 +122,7 @@ struct CardView: View {
 
     private var worktreeTitle: String {
         guard let repository else { return card.directory }
-        return card.path == repository.root ? repository.name : "\(repository.name) / \(card.directory)"
+        return card.path == repository.root ? repository.name : "\(repository.name) › \(card.directory)"
     }
 
     var body: some View {

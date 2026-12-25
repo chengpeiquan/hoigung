@@ -63,11 +63,43 @@ enum EditorService {
         return installed.first { $0.bundleIdentifier == preferred }
     }
 
+    static func supportsCodeWorkspace(at appPath: String) -> Bool {
+        let info = URL(filePath: appPath).appending(path: "Contents/Info.plist")
+        guard let data = try? Data(contentsOf: info),
+            let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+            let types = plist["CFBundleDocumentTypes"] as? [[String: Any]]
+        else { return false }
+        return types.contains { entry in
+            (entry["CFBundleTypeExtensions"] as? [String])?.contains {
+                $0.caseInsensitiveCompare("code-workspace") == .orderedSame
+            } == true
+        }
+    }
+
+    static func vsCodeCLI(for editor: Reference) -> URL? {
+        let bin = URL(filePath: editor.path).appending(path: "Contents/Resources/app/bin", directoryHint: .isDirectory)
+        guard let items = try? FileManager.default.contentsOfDirectory(
+            at: bin, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])
+        else { return nil }
+        let executables = items.filter { url in
+            let name = url.lastPathComponent
+            guard !name.hasSuffix("-tunnel"),
+                (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true,
+                FileManager.default.isExecutableFile(atPath: url.path)
+            else { return false }
+            return true
+        }
+        let stem = URL(filePath: editor.path).deletingPathExtension().lastPathComponent.lowercased()
+        if let exact = executables.first(where: { $0.lastPathComponent.lowercased() == stem }) { return exact }
+        if let code = executables.first(where: { $0.lastPathComponent == "code" }) { return code }
+        return executables.sorted { $0.lastPathComponent < $1.lastPathComponent }.first
+    }
+
     static func workspacePath(for card: Card, editor: Reference) throws -> String {
         guard !card.links.isEmpty else { return card.path }
         guard !card.isRemote, let identifier = UUID(uuidString: card.id),
-            ["com.microsoft.VSCode", "com.microsoft.VSCodeInsiders", "com.todesktop.230313mzl4w4u92"].contains(editor.id)
-        else { throw AppError(String(localized: "Choose Cursor or VS Code to open multiple worktrees.")) }
+            supportsCodeWorkspace(at: editor.path)
+        else { throw AppError(String(localized: "Choose VS Code or a compatible editor to open multiple worktrees.")) }
         let directory = Storage.directory.appending(path: "Workspaces", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
             attributes: [.posixPermissions: 0o700])
@@ -120,11 +152,14 @@ enum EditorService {
         guard path.hasPrefix("/"), !path.contains(where: \.isNewline) else {
             throw AppError(String(localized: "The remote repository path is invalid."))
         }
-        let binary: String
-        switch editor.bundleIdentifier {
-        case "com.microsoft.VSCode", "com.microsoft.VSCodeInsiders": binary = "code"
-        case "com.todesktop.230313mzl4w4u92": binary = "cursor"
-        default: throw AppError(String(localized: "Choose Cursor or VS Code for SSH repositories."))
+        let launch: (tool: String, arguments: [String])
+        if let cli = vsCodeCLI(for: editor) {
+            launch = (cli.path, ["--remote", "ssh-remote+\(host.destination)", path])
+        } else if editor.bundleIdentifier.hasPrefix("dev.zed.Zed") {
+            let cli = URL(filePath: editor.path).appending(path: "Contents/MacOS/cli")
+            launch = (cli.path, ["ssh://\(host.destination)\(path)"])
+        } else {
+            throw AppError(String(localized: "Choose VS Code or a compatible editor for SSH repositories."))
         }
         if let port = host.port {
             let (task, output) = try ProcessRunner.run("/usr/bin/ssh", ["-G", "--", host.destination])
@@ -134,7 +169,6 @@ enum EditorService {
                 String(decoding: config, as: UTF8.self).split(separator: "\n").contains("port \(port)")
             else { throw AppError(String(localized: "Match the SSH port in ~/.ssh/config with the port in Codex.")) }
         }
-        let cli = URL(filePath: editor.path).appending(path: "Contents/Resources/app/bin/\(binary)")
-        return (cli.path, ["--remote", "ssh-remote+\(host.destination)", path])
+        return launch
     }
 }

@@ -1,38 +1,31 @@
 ---
 title: When to Use Hoigung
 description: How Hoigung connects Codex and your code editor for day-to-day product engineering, and how it compares with full ADEs.
-order: 5
+order: 6
 ---
 
-Hoigung is built for engineers juggling multiple real product tasks at work—where every task comes with a Git worktree, a branch, PRDs, designs, staging environments, and code reviews across more than one repository.
+Hoigung is built for engineers juggling multiple product tasks at work—each with its own Git worktree, branch, PRD, designs, staging URL, and manual code review.
 
-## With Codex & Editors
+## With Codex & editors
 
-In day-to-day work, **Codex desktop** and **code editors** (VS Code, Cursor, Zed, Xcode) serve two separate jobs and have little awareness of each other:
+**Codex desktop** excels at coding conversations, while **code editors** (such as VS Code, Zed, or Xcode) excel at inspecting tree diffs, debugging, and manual edits—yet juggling three or four active tasks leaves no task-level link between them.
 
-- **Codex desktop** handles AI coding sessions and quick worktree tasks, yet switching across several long-running business tasks still means finding the right folder, checking the branch, and pasting context links again.
-- **Code editors** handle file editing, debugging, and inspecting tree-structured Git diffs, normally focused on one workspace window at a time.
+Hoigung bridges both from the macOS menu bar: each card verifies the worktree path and branch, prefills context links, and opens a fresh Codex draft or chat history, while **`</>`** opens that worktree in the right editor for the repository or group.
 
-Both tools work well on their own, yet bouncing between them across three or four active tasks leaves a gap. Hoigung fills that gap from the macOS menu bar:
+## Compared to full ADEs
 
-- **For Codex**: Gives each task a persistent card that verifies the worktree path and branch, prefills your context links, and lets you resume chat history or start a clean draft in one click.
-- **For code editors**: Gives every card a `</>` button that opens the exact worktree folder in the right editor for that repository or group (for example VS Code for web, Xcode for iOS).
+Full Agent Development Environments such as Orca, Mira, and T3 Code provide multi-agent orchestration, built-in task boards, autonomous bots, and cloud sandboxes for an all-in-one workstation.
 
-## Compared to Full ADEs
+In typical product teams, specs, designs, trackers, and staging environments already live in existing tools, and engineers still review code inside their familiar editor. Hoigung keeps that setup intact and adds a lightweight menu bar layer on top.
 
-Full Agent Development Environments such as Orca, Mira, and T3 Code provide multi-agent orchestration, built-in task boards, autonomous bots, and cloud sandboxes. They are built for developers who want a heavy-duty, all-in-one workstation.
+## Good fit
 
-In typical product teams, however, requirements, designs, issue trackers, and QA environments already live in existing tools, and engineers still want full control over code quality inside their familiar editor. Hoigung keeps that existing stack intact and adds only a lightweight menu bar layer on top.
+- Juggle multiple local or SSH Git worktrees and frequently start fresh Codex chats with PRD, design, or tracker links prefilled.
+- Organize multiple repositories and agent conventions under a top-level workspace folder—keeping Codex chats unified while switching code editors per repo or group.
+- Prefer a lightweight macOS menu bar utility with local-only settings.
 
-## Good Fit
+## Probably not needed
 
-- Juggle several active local Git worktrees across one or more business repositories.
-- Use Codex desktop for AI coding while reviewing tree diffs and maintaining code quality in VS Code, Cursor, Zed, or Xcode.
-- Frequently start fresh Codex chats and want the worktree path plus PRD, design, or tracker links prefilled automatically.
-- Prefer a lightweight, 100% local macOS menu bar utility over migrating to a heavy workspace host.
-
-## Probably Not Needed
-
-- Work on one repository and one branch at a time.
+- Work on one repository and one branch at a time without `git worktree`.
 - Handle all AI coding inside a single editor and rarely open the Codex desktop app.
-- Want an all-in-one ADE with autonomous background bots, cloud sandboxes, or built-in multi-agent pipelines.
+- Want an all-in-one ADE with background bots, cloud sandboxes, or built-in multi-agent pipelines.

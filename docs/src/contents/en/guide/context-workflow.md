@@ -1,52 +1,38 @@
 ---
 title: Context-Driven Workflow
-description: Use a single project hub link to give every fresh Codex chat full business context and let AI keep progress up to date.
+description: Attach multiple context links so every fresh Codex chat starts with PRDs, designs, staging URLs, and shared progress.
 order: 3
 ---
 
-Code lives in your Git worktree, while business context usually lives everywhere else: PRDs, Figma designs, API specs, staging URLs, and QA notes.
+Code lives in your Git worktree, while PRDs, Figma designs, API specs, staging URLs, and QA notes live in separate tools. Each Hoigung card holds up to 5 labeled context links that prefill into every new Codex draft and stay one click away in the card menu.
 
-When you open a fresh Codex chat—whether switching tasks or discarding a session that went off track—re-explaining where every document and test environment lives slows you down. Hoigung's link field is designed to carry **one context hub URL** into every new draft.
+## Let AI keep the tracker current
 
-## Why context links work
+Updating project trackers by hand rarely lasts. Paired with MCP servers, CLIs, or Skills for Notion, Linear, GitHub Projects, Jira, or Lark Base, AI can maintain the tracker as part of the coding loop:
 
-Traditional project trackers often go stale because updating statuses, test URLs, and handoff notes by hand takes real effort.
+1. Keep the PRD, design links, API contracts, staging URLs, and per-platform status in one shared project doc or table.
+2. Click the card in Hoigung so Codex starts with both the local worktree and those links, reading the latest specs and upstream deliverables before writing code.
+3. After implementing and verifying a change, ask Codex to write the current status, test results, and staging info back to the same tracker.
+4. When a thread goes off track, open a fresh chat from the card without losing business background.
 
-With AI coding tools (paired with MCP servers, CLIs, or Skills for tools like Notion, Linear, GitHub Projects, Jira, or Lark Base), the dynamic flips:
+## What to put in context links
 
-1. **One shared source of truth**: Put the PRD, design links (for frontend/mobile), API contracts, staging environment, and current task status in a single project doc or table.
-2. **AI reads before coding**: Clicking a card in Hoigung hands Codex both the local Git worktree and the context links. Codex reads the latest specs, upstream deliverables, and previous notes before touching code.
-3. **AI writes progress back**: After implementing and verifying a change, ask Codex to record the branch, build/test result, and remaining caveats back to the same hub.
-4. **Reset chats freely**: Because the state lives in the context hub rather than inside a single chat thread, you can start a fresh Codex session anytime without losing background.
+Keep it lightweight so both engineers and AI can scan it quickly:
 
-## What to put in your context hub
-
-Keep the hub lightweight so both humans and AI can scan it quickly:
-
-- **Spec & scope**: Link to the PRD or milestone scope for the current release.
-- **Role-specific assets**: Figma links for UI work; OpenAPI or schema links for API integration.
-- **Environment & build**: Staging URL, test accounts (role description only—never plaintext passwords), and known constraints.
-- **Execution log**: Short entries for what was implemented, what passed verification, and what still needs testing.
+- **Spec & scope**: Current release PRD or scope doc.
+- **Role-specific assets**: Figma links for UI work; OpenAPI or schema docs for API integration.
+- **Staging environment**: Test URL, role descriptions, and known constraints (no plaintext passwords).
+- **Execution log**: What was implemented, what passed, and what still needs verification.
 
 ## One task across multiple repositories
 
-When a single feature spans multiple repositories in the same group (such as frontend and backend repos) and shares the same PRD, design, or project tracker links:
+- **One shared chat**: If the repositories belong to the same local Codex project, add extra directories under **Linked worktrees** on a single card. See [Workspaces & multi-repo tasks](/guide/workspaces#workspaces--multi-repo-tasks).
+- **Separate chats**: For independent threads, different Codex projects, or SSH repositories, create the first card with your links and use **Duplicate as New Card…** to reuse them. See [Duplicate from an existing card](/guide/first-card#duplicate-from-an-existing-card).
 
-1. Create the first card and fill in its context links.
-2. Open the card menu and click **Duplicate as New Card…**—Hoigung copies the task name and context links, and defaults to the next repository in the same group.
-3. Pick the target worktree and save. The duplicated card is inserted right after the original, and repository labels make each card easy to tell apart in both the main window and menu bar.
+## Role-based handoffs & habits
 
-## Role-based handoffs
+- **Owner / PM**: Ask AI for a read-only summary across platforms, blockers, and what is ready for QA vs. verified.
+- **Engineer**: Launch from the card, implement and self-test, then update your platform's status (`In Progress` / `Integrating` / `Done`).
+- **QA**: Verify completed platform tasks in the listed environment and append pass/fail results and repro steps.
 
-When multiple roles share the same project hub link:
-
-- **Owner / PM**: Ask AI to summarize progress across platforms, highlight blockers, and distinguish tasks ready for QA from tasks already verified (read-only check).
-- **Engineer**: Point Hoigung to your local worktree and the hub link. Let AI read the PRD and API spec, implement, self-test, and update your platform's status and test notes.
-- **QA**: Read completed platform tasks from the same hub, verify in the listed staging environment, and append pass/fail evidence without overwriting earlier runs.
-
-## Practical habits
-
-- **Reuse the same link across fresh chats**: Keep one card per worktree and let every new session point back to the same hub.
-- **Be explicit about read vs. write**: Say "read-only, do not update the tracker" when checking status; explicitly state when AI should update progress, deploy, or close issues.
-- **Treat source links as authoritative**: Keep summaries concise and let AI follow linked PRDs, PRs, or OpenAPI specs for the latest details.
-- **Keep secrets out of trackers**: Record test roles or environment references instead of plaintext credentials.
+Two habits keep the tracker reliable: state "read-only" explicitly when checking progress, and keep the tracker as an index so AI reads the source PRD, API spec, or PR for details.

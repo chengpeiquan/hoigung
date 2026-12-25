@@ -1,20 +1,14 @@
 import SwiftUI
 
-struct RepositoriesView: View {
-    let store: Store
-    @State private var grouping: Repository?
-    @State private var query = ""
-    @AppStorage("repositoriesByProject") private var byProject = true
-    @State private var toggled: Set<String> = []
-
-    private struct Row: Identifiable {
+enum RepositoryOutline {
+    struct Row: Identifiable {
         let repository: Repository
         let depth: Int
         let expanded: Bool?
         var id: String { repository.id }
     }
 
-    private func rows(_ repositories: [Repository]) -> [Row] {
+    static func rows(_ repositories: [Repository], toggled: Set<String>, searching: Bool) -> [Row] {
         var children = [String: [Repository]]()
         for repository in repositories {
             let parent = repositories.filter {
@@ -27,14 +21,22 @@ struct RepositoriesView: View {
             for repo in children[key] ?? [] {
                 let nested = children[repo.id] ?? []
                 let initial = nested.contains { !$0.isSubmodule }
-                let expanded = !query.isEmpty || initial != toggled.contains(repo.id)
-                result.append(Row(repository: repo, depth: depth, expanded: nested.isEmpty || !query.isEmpty ? nil : expanded))
+                let expanded = searching || initial != toggled.contains(repo.id)
+                result.append(Row(repository: repo, depth: depth, expanded: nested.isEmpty || searching ? nil : expanded))
                 if expanded { append(repo.id, depth: depth + 1) }
             }
         }
         append("", depth: 0)
         return result
     }
+}
+
+struct RepositoriesView: View {
+    let store: Store
+    @State private var grouping: Repository?
+    @State private var query = ""
+    @AppStorage("repositoriesByProject") private var byProject = true
+    @State private var toggled: Set<String> = []
 
     private var filteredGroups: [String: [Repository]] {
         var result: [String: [Repository]] = [:]
@@ -51,7 +53,7 @@ struct RepositoriesView: View {
         return result
     }
 
-    private func repositoryRow(_ row: Row) -> some View {
+    private func repositoryRow(_ row: RepositoryOutline.Row) -> some View {
         let repository = row.repository
         return HStack(spacing: 12) {
             if let expanded = row.expanded {
@@ -140,7 +142,7 @@ struct RepositoriesView: View {
             ForEach(names, id: \.self) { name in
                 let repositories = sections[name] ?? []
                 let title = byProject ? repositories.first?.project?.name ?? name : name
-                let entries = rows(repositories)
+                let entries = RepositoryOutline.rows(repositories, toggled: toggled, searching: !query.isEmpty)
                 DetailSection(title.isEmpty ? String(localized: "Ungrouped") : title) {
                     ForEach(entries) { row in
                         if row.id != entries.first?.id { Divider() }

@@ -11,6 +11,7 @@ struct CardEditor: View {
     @State private var choices: [Worktree] = []
     @State private var loading = false
     @State private var pendingLink: Repository?
+    @State private var showingRepositories = false
     @State private var linkChoices: [Worktree] = []
     @State private var suggested = ""
     @State private var contextLinkRows: [ContextLink]
@@ -109,13 +110,14 @@ struct CardEditor: View {
     }
 
     @ViewBuilder private var linkedField: some View {
-        let available = store.repositories.filter { candidate in
+        let projectRepositories = store.repositories.filter { candidate in
             candidate.host == nil && candidate.project != nil && candidate.project == repository?.project
-                && candidate.root != repository?.root && !card.links.contains { $0.repository == candidate.root }
         }
-        if !card.links.isEmpty || !available.isEmpty {
+        let selectedRoots = Set(card.links.map(\.repository) + [repository?.root].compactMap { $0 })
+        let hasChoices = projectRepositories.contains { !selectedRoots.contains($0.root) }
+        if !card.links.isEmpty || hasChoices {
             GridRow(alignment: .top) {
-                Text(String(localized: "Linked worktrees"))
+                Text(String(localized: "Linked worktrees")).padding(.top, 3)
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(card.links) { link in
                         HStack {
@@ -137,15 +139,23 @@ struct CardEditor: View {
                             }.disabled(linkChoices.isEmpty)
                             Button(String(localized: "Cancel")) { self.pendingLink = nil }
                         }
-                    } else if !available.isEmpty {
-                        Menu(String(localized: "Add worktree")) {
-                            ForEach(available) { repo in
-                                Button(repo.name) {
+                    } else if hasChoices {
+                        HStack(spacing: 8) {
+                            Button(String(localized: "Link another repository"), systemImage: "plus") {
+                                showingRepositories = true
+                            }
+                            .disabled(selected == nil)
+                            .popover(isPresented: $showingRepositories, arrowEdge: .bottom) {
+                                LinkedRepositoryPicker(repositories: projectRepositories, selectedRoots: selectedRoots) { repo in
+                                    showingRepositories = false
                                     linkChoices = []
                                     pendingLink = repo
                                 }
                             }
-                        }.fixedSize().disabled(selected == nil)
+                            if card.links.isEmpty {
+                                Text(String(localized: "Optional")).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
                     }
                 }
                 .task(id: pendingLink?.id) {

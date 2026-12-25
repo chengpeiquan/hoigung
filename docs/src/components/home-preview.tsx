@@ -75,9 +75,6 @@ export function HomePreview({ locale }: Readonly<{ locale: string }>) {
               <span className="hidden sm:inline text-zinc-300/80">
                 {isZh ? '编辑' : 'Edit'}
               </span>
-              <span className="hidden sm:inline text-zinc-300/80">
-                {isZh ? '视图' : 'View'}
-              </span>
             </div>
 
             <div className="flex items-center gap-3">
@@ -117,8 +114,8 @@ export function HomePreview({ locale }: Readonly<{ locale: string }>) {
                 src={`/screenshots/${lang}-window.png`}
                 alt={
                   isZh
-                    ? 'Hoigung 主窗口界面：按分组管理本地 Git 工作树卡片'
-                    : 'Hoigung main window organizing local Git worktree cards by group'
+                    ? 'Hoigung 主窗口界面：按分组管理本地与远程 Git Worktree 卡片'
+                    : 'Hoigung main window organizing local and remote Git worktree cards by group'
                 }
                 width={1960}
                 height={1320}

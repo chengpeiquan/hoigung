@@ -56,7 +56,7 @@ const COPY = {
     emptyPreview: '（将在 Codex 打开空白草稿）',
     invalidError: '请检查变量名称与双大括号 {{...}} 格式。',
     defaultTemplate: '继续在 {{worktree}} 这个 worktree，上下文：{{context}}',
-    worktreeOnlyTemplate: '继续在 {{worktree}} 这个 worktree 工作。',
+    worktreeOnlyTemplate: '继续在 {{worktree}} 这个 Worktree 中处理任务。',
     sample: {
       worktree: '.worktrees/search-index',
       branch: 'feat/search-index',
@@ -71,7 +71,7 @@ const COPY = {
       none: '',
     },
     variables: [
-      { key: 'worktree', label: '工作树' },
+      { key: 'worktree', label: 'Worktree' },
       { key: 'branch', label: '分支' },
       { key: 'context', label: '上下文链接' },
       { key: 'category', label: '分组' },

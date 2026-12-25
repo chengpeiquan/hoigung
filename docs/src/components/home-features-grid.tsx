@@ -41,34 +41,34 @@ const COPY: Readonly<Record<'zh' | 'en', FeatureCopy>> = {
       href: '/zh/guide/first-card',
       title: '一张卡片对应一个任务',
       description:
-        '绑定本地 Git 工作树、打开前自动校验分支，并附带需求上下文链接。',
+        '绑定本地或 SSH 远程 Worktree，支持单卡关联多个本地 Worktree、打开前自动校验分支，并附带上下文链接。',
       branch: 'feat/user-center',
       verified: '分支一致',
       tags: ['PRD', 'Figma', 'API'],
     },
     workspace: {
       href: '/zh/guide/workspaces',
-      title: '主仓库复用或直开 Diff',
+      title: 'Workspace 仓库与远程开发',
       description:
-        '默认在主仓库归类同项目对话，也可随时切换为直开工作树目录看 Diff。',
-      modeMain: '主仓库归类',
-      modeDiff: '直开 Worktree Diff',
-      modeHint: '按卡片独立切换',
+        '自动发现 Codex 项目下的嵌套仓库与子模块，保留顶层规范；也支持 SSH 远程项目与直开已登记 Worktree。',
+      modeMain: '复用 Codex 项目',
+      modeDiff: '直开 Worktree',
+      modeHint: '本地 & SSH',
     },
     template: {
       href: '/zh/guide/templates',
       title: '自定义开场白模板',
       description:
-        '自由组合工作树、分支与链接变量，支持实时预览，草稿绝不自动发送。',
+        '自由组合 Worktree、分支与链接变量，支持实时预览，草稿绝不自动发送。',
       prefix: '继续在',
       middle: '开发，上下文：',
       badge: '仅预填 · 不自动发送',
     },
     editor: {
-      href: '/zh/guide/workspaces#open-in-your-code-editor',
+      href: '/zh/guide/workspaces#用代码编辑器打开-worktree',
       title: '按仓库切换代码编辑器',
       description:
-        '全局、分组、仓库三级覆盖，点一下 </> 直接用最顺手的编辑器打开目录。',
+        '全局、分组、仓库三级覆盖，支持多 Worktree 卡片的多根工作区，以及通过 Remote SSH 打开远程目录。',
       scope: '全局 → 分组 → 仓库',
     },
   },
@@ -79,19 +79,19 @@ const COPY: Readonly<Record<'zh' | 'en', FeatureCopy>> = {
       href: '/guide/first-card',
       title: 'One card per task',
       description:
-        'Bind a local Git worktree, verify its branch before launch, and attach task links.',
+        'Bind local or SSH remote worktrees, link multiple local worktrees on one card, verify branches, and attach context links.',
       branch: 'feat/user-center',
       verified: 'Verified',
       tags: ['PRD', 'Figma', 'API'],
     },
     workspace: {
       href: '/guide/workspaces',
-      title: 'Main repo or direct diff',
+      title: 'Workspace repos & remote SSH',
       description:
-        'Group chats under the main repo by default, or open the worktree directly for diffs.',
-      modeMain: 'Main Repo',
-      modeDiff: 'Worktree Diff',
-      modeHint: 'Per-card toggle',
+        'Discover nested repositories and submodules inside Codex projects, or connect SSH remote projects and direct worktrees.',
+      modeMain: 'Codex Project',
+      modeDiff: 'Direct Worktree',
+      modeHint: 'Local & SSH',
     },
     template: {
       href: '/guide/templates',
@@ -106,7 +106,7 @@ const COPY: Readonly<Record<'zh' | 'en', FeatureCopy>> = {
       href: '/guide/workspaces#open-in-your-code-editor',
       title: 'Per-repo code editor',
       description:
-        'Global, group, and repo overrides—click </> to jump straight into the right IDE.',
+        'Global, group, and repo overrides, multi-root workspaces for linked worktrees, and Remote SSH in VS Code and compatible editors.',
       scope: 'Global → Group → Repo',
     },
   },
@@ -143,7 +143,7 @@ const ArrowUpRightIcon = () => (
   </svg>
 )
 
-const EDITORS = ['VS Code', 'Cursor', 'Zed', 'Xcode'] as const
+const EDITORS = ['VS Code', 'Zed', 'Xcode', 'Android Studio'] as const
 
 export function HomeFeaturesGrid({ locale }: Readonly<{ locale: string }>) {
   const copy = locale.startsWith('zh') ? COPY.zh : COPY.en

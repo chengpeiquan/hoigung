@@ -1,7 +1,7 @@
 ---
 title: Prompt Templates
 description: Customize the opening prompt prefilled into Codex and test template output live.
-order: 4
+order: 5
 ---
 
 Open **Prompt Template** in the sidebar to edit the text prefilled into Codex when clicking a card.
@@ -21,12 +21,13 @@ Edit the template below, click variable buttons to insert at the cursor, or swit
 | `{{context}}` | Context link(s) | `PRD: https://example.com/142` |
 | `{{category}}` | Repository group | `Web` |
 | `{{name}}` | Task name | `Search Indexing` |
-| `{{path}}` | Absolute path | `~/code/web/.worktrees/search` |
+| `{{path}}` | Absolute path | `/Users/alex/code/web/.worktrees/search` |
 
 ## Behavior
 
-- **How `{{context}}` formats**: A single link renders inline (`https://...` or `Label: https://...`); two or more links automatically expand into a clean multi-line Markdown list.
-- **Main workspace or direct worktree mode**: With the default template, when Codex opens directly in the target directory, prompts simplify to `Context: {{context}}` if context links exist—or open a blank draft when no links are set.
-- **Linked worktrees without links**: When opening a linked worktree from its main repository with the default template and no context links, Hoigung switches to the shorter `Work in {{worktree}}.` wording automatically (custom templates are rendered as written).
-- **Empty template**: Clearing the template opens a blank Codex draft in the target workspace.
-- **Limits**: Wrap variables in double braces `{{...}}` and keep templates within 2,000 characters. Click **Save Template** in the app to apply changes.
+- **`{{context}}` format**: A single link renders inline (`https://...` or `Label: https://...`); two or more expand into a Markdown list.
+- **`{{worktree}}` path**: Renders as a relative path inside the active Codex project, or a full path outside it.
+- **Default template shortening**: When context links are empty or opening the worktree directly, the default template drops redundant parts automatically (custom templates render as written).
+- **Linked worktrees**: When the template is non-empty, Hoigung appends a `Linked worktrees:` directory list automatically.
+- **Empty template**: Clearing the template opens a blank Codex draft.
+- **Limits**: Wrap variables in double braces `{{...}}` and stay within 2,000 characters. Click **Save Template** in the app to apply changes.

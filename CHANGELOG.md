@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.4.0
+
+### Features
+
+- **SSH remote projects**: Hoigung now reads SSH projects configured in Codex, checks remote worktree paths and branches before launch, starts named remote Codex drafts without sending automatically, and reopens remote threads from **… → Chat History**. Click `</>` to open remote worktrees in VS Code or another compatible SSH editor.
+- **Nested repositories & submodules**: Repositories now sync directly from Codex projects—no manual local repository import needed. Whether a Codex project is a plain folder or a workspace repository, Hoigung automatically lists its nested Git repositories and checked-out submodules. Browse **Repositories** by project or by group, and search by name, path, project, group, or SSH host.
+- **Link multiple local worktrees on one card**: When one task spans multiple repositories in the same local Codex project (such as an app and its shared modules, or frontend and backend), add extra worktrees under **Linked worktrees → Link another repository**. Hoigung checks each branch, lists all target directories in the default prompt, and opens them together in VS Code or another compatible multi-root editor while keeping existing workspace settings.
+
+### Improvements and fixes
+
+- Rechecks Codex project ownership and SSH host settings before launching a draft, prompting you to refresh instead of falling back to an unregistered path.
+- Respects an empty prompt template on both single-worktree and multi-worktree cards, and outputs the target worktree path for **Copy Prompt** when using the default template without links in direct worktree mode.
+
+---
+
+### 新增功能
+
+- **SSH 远程开发**：支持直接读取 Codex 已添加的 SSH 远程项目，打开前校验远端 Worktree 路径与分支，可在远端新建以卡片命名的草稿（不自动发送），并通过「… → 历史对话」续聊远端会话。点击 `</>` 可在 VS Code 等支持 SSH 远程开发的编辑器中打开远端目录。
+- **嵌套仓库与子模块**：仓库统一从 Codex 项目自动同步，不再需要手动导入本地仓库。无论 Codex 里添加的是普通文件夹还是 Workspace 仓库，Hoigung 都会自动列出其中的嵌套 Git 仓库和已检出子模块；「仓库」页支持「按项目 / 按分组」切换与多维度搜索。
+- **单卡关联多个本地 Worktree**：同一本地 Codex 项目下的多个仓库（如 App 工程与公共子模块，或前端与服务端）可在卡片中通过「关联 Worktree → 关联其他仓库」绑定在一起。打开前统一校验分支，默认开场白列出所有目录，点击 `</>` 在 VS Code 等兼容编辑器中以多根工作区打开并保留原有工作区配置。
+
+### 优化与修复
+
+- 打开草稿前重新核对所属 Codex 项目与 SSH 主机配置，无法确认归属时提示刷新，不再回退到未登记路径。
+- 尊重留空的开场白模板（含多 Worktree 卡片）；直接打开目录且未填上下文链接时，点击「复制开场白」可正确输出目标 Worktree 提示。
+
 ## v0.3.0
 
 ### Features
